@@ -24,9 +24,30 @@ export interface EventItem {
   description?: string | null;
   bannerUrl?: string | null;
   endDateTime?: string | null;
+  visibility?: 'PUBLIC' | 'ORG_ONLY';
+  organizationId?: string | null;
   createdById: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface OrganizationItem {
+  id: string;
+  orgCode: string;
+  name: string;
+  description?: string | null;
+  ownerId: string;
+  createdAt: string;
+}
+
+export interface OrganizationMembershipItem {
+  id: string;
+  userId: string;
+  organizationId: string;
+  memberRole: 'OWNER' | 'CO_ADMIN' | 'FOLLOWER';
+  department?: string | null;
+  joinedAt: string;
+  organization: OrganizationItem;
 }
 
 export interface BookingItem {
@@ -53,6 +74,8 @@ export interface CreateEventPayload {
   description?: string;
   bannerUrl?: string;
   endDateTime?: string;
+  organizationId?: string | null;
+  visibility?: 'PUBLIC' | 'ORG_ONLY';
 }
 
 export type UpdateEventPayload = Partial<CreateEventPayload>;

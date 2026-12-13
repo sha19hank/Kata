@@ -1,10 +1,11 @@
 import { X } from 'lucide-react';
 import { useState } from 'react';
-import { CreateEventPayload, EventItem } from '../../types/api';
+import { CreateEventPayload, EventItem, OrganizationMembershipItem } from '../../types/api';
 import { Alert } from '../ui/Alert';
 
 interface EventFormModalProps {
   initialEvent?: EventItem | null;
+  manageableOrgs?: OrganizationMembershipItem[];
   onClose: () => void;
   onSave: (payload: CreateEventPayload) => Promise<void>;
 }
@@ -16,7 +17,12 @@ function toLocalDateTimeInput(iso?: string | null): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function EventFormModal({ initialEvent, onClose, onSave }: EventFormModalProps) {
+export function EventFormModal({
+  initialEvent,
+  manageableOrgs = [],
+  onClose,
+  onSave,
+}: EventFormModalProps) {
   const [eventCode, setEventCode] = useState(initialEvent?.eventCode || '');
   const [name, setName] = useState(initialEvent?.name || '');
   const [venue, setVenue] = useState(initialEvent?.venue || '');
@@ -27,6 +33,10 @@ export function EventFormModal({ initialEvent, onClose, onSave }: EventFormModal
     String(initialEvent?.seatsAvailable ?? 100),
   );
   const [description, setDescription] = useState(initialEvent?.description || '');
+  const [organizationId, setOrganizationId] = useState(initialEvent?.organizationId || '');
+  const [visibility, setVisibility] = useState<'PUBLIC' | 'ORG_ONLY'>(
+    initialEvent?.visibility || 'PUBLIC',
+  );
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -44,6 +54,8 @@ export function EventFormModal({ initialEvent, onClose, onSave }: EventFormModal
         ticketPrice: Number(ticketPrice),
         seatsAvailable: Number(seatsAvailable),
         description: description.trim() || undefined,
+        organizationId: organizationId || null,
+        visibility,
       });
       onClose();
     } catch (err) {
@@ -161,6 +173,40 @@ export function EventFormModal({ initialEvent, onClose, onSave }: EventFormModal
               />
             </div>
           </div>
+
+          {manageableOrgs.length > 0 && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Organization (Optional)
+                </label>
+                <select
+                  value={organizationId}
+                  onChange={(e) => setOrganizationId(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                >
+                  <option value="">Platform-wide (No Org)</option>
+                  {manageableOrgs.map((m) => (
+                    <option key={m.organizationId} value={m.organizationId}>
+                      {m.organization.name} ({m.organization.orgCode})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">Audience</label>
+                <select
+                  value={visibility}
+                  onChange={(e) => setVisibility(e.target.value as 'PUBLIC' | 'ORG_ONLY')}
+                  disabled={!organizationId}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100"
+                >
+                  <option value="PUBLIC">Public (All Users)</option>
+                  <option value="ORG_ONLY">Organization Members Only</option>
+                </select>
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">

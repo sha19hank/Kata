@@ -7,13 +7,15 @@ import {
   searchEvents,
   updateEvent,
 } from '../api/events.api';
+import { getMyOrganizations } from '../api/organizations.api';
 import { AddSeatsModal } from '../components/admin/AddSeatsModal';
 import { EventFormModal } from '../components/admin/EventFormModal';
 import { Alert } from '../components/ui/Alert';
-import { CreateEventPayload, EventItem } from '../types/api';
+import { CreateEventPayload, EventItem, OrganizationMembershipItem } from '../types/api';
 
 export function AdminEventsPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [manageableOrgs, setManageableOrgs] = useState<OrganizationMembershipItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -26,8 +28,11 @@ export function AdminEventsPage() {
     setLoading(true);
     setError(null);
     try {
-      const list = await searchEvents({});
+      const [list, orgs] = await Promise.all([searchEvents({}), getMyOrganizations()]);
       setEvents(list);
+      setManageableOrgs(
+        orgs.filter((m) => m.memberRole === 'OWNER' || m.memberRole === 'CO_ADMIN'),
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load events');
     } finally {
@@ -178,6 +183,7 @@ export function AdminEventsPage() {
       {formOpen && (
         <EventFormModal
           initialEvent={editingEvent}
+          manageableOrgs={manageableOrgs}
           onClose={() => setFormOpen(false)}
           onSave={handleSave}
         />

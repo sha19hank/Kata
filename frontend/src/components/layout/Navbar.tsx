@@ -1,4 +1,4 @@
-import { CalendarCheck2, LogOut, Menu, ShieldCheck, Ticket, X } from 'lucide-react';
+import { Building2, CalendarCheck2, LogOut, Menu, ShieldCheck, Ticket, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -41,6 +41,12 @@ export function Navbar() {
                 <span className="inline-flex items-center gap-1.5">
                   <CalendarCheck2 className="h-4 w-4" />
                   My Bookings
+                </span>
+              </NavLink>
+              <NavLink to="/organizations" className={navLinkClass}>
+                <span className="inline-flex items-center gap-1.5">
+                  <Building2 className="h-4 w-4" />
+                  Organizations
                 </span>
               </NavLink>
               {isAdmin && (
@@ -94,6 +100,9 @@ export function Navbar() {
             </NavLink>
             <NavLink to="/bookings" className={navLinkClass} onClick={() => setMenuOpen(false)}>
               My Bookings
+            </NavLink>
+            <NavLink to="/organizations" className={navLinkClass} onClick={() => setMenuOpen(false)}>
+              Organizations
             </NavLink>
             {isAdmin && (
               <NavLink to="/admin" className={navLinkClass} onClick={() => setMenuOpen(false)}>
