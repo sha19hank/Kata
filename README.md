@@ -2,6 +2,9 @@
 
 A full-stack, test-driven **Event Ticket Booking System** built for the Incubyte Software Craftsperson TDD Kata, extended with an **organization-oriented event workflow** (custom organization codes, member moderation, delegated co-admins, live booking windows, optional banner uploads, and user profiles).
 
+> **Live Demo:** https://karyakram-web.onrender.com  
+> *Note on Cold Startup:* Deployed on Render's free tier. If the backend has been idle for 15+ minutes, the very first API action (such as **Sign In**) may take ~30-50 seconds while the server wakes up and restores the seeded demo data (`user@karyakram.dev` / `User@123` and `admin@karyakram.dev` / `Admin@123`); subsequent requests are fast.
+
 ---
 
 ## Table of Contents
