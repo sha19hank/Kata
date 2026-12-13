@@ -1,4 +1,4 @@
-import { RotateCcw, Search } from 'lucide-react';
+import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { SearchEventsParams } from '../../types/api';
 
@@ -7,7 +7,13 @@ interface EventFiltersProps {
   onReset: () => Promise<void>;
 }
 
-const CATEGORIES = ['', 'concert', 'conference', 'sports', 'theatre'];
+const PRESET_CATEGORIES = [
+  { value: '', label: 'All' },
+  { value: 'conference', label: 'Conference' },
+  { value: 'concert', label: 'Concert' },
+  { value: 'sports', label: 'Sports' },
+  { value: 'theatre', label: 'Theatre' },
+];
 
 export function EventFilters({ onSearch, onReset }: EventFiltersProps) {
   const [name, setName] = useState('');
@@ -17,18 +23,29 @@ export function EventFilters({ onSearch, onReset }: EventFiltersProps) {
   const [endDate, setEndDate] = useState('');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const runSearch = async (overrides: Partial<{ category: string }> = {}) => {
+    const activeCat = overrides.category !== undefined ? overrides.category : category;
     await onSearch({
       name: name.trim() || undefined,
       venue: venue.trim() || undefined,
-      category: category || undefined,
+      category: activeCat.trim() || undefined,
       startDate: startDate ? new Date(startDate).toISOString() : undefined,
       endDate: endDate ? new Date(`${endDate}T23:59:59.999Z`).toISOString() : undefined,
       minPrice: minPrice || undefined,
       maxPrice: maxPrice || undefined,
     });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await runSearch();
+  };
+
+  const handleChipClick = async (catValue: string) => {
+    setCategory(catValue);
+    await runSearch({ category: catValue });
   };
 
   const handleReset = async () => {
@@ -45,8 +62,40 @@ export function EventFilters({ onSearch, onReset }: EventFiltersProps) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+      className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
     >
+      {/* Quick category filter pills */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {PRESET_CATEGORIES.map((cat) => {
+            const active = category.toLowerCase() === cat.value;
+            return (
+              <button
+                key={cat.label}
+                type="button"
+                onClick={() => void handleChipClick(cat.value)}
+                className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                  active
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                }`}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowAdvanced((prev) => !prev)}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700 sm:hidden"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          {showAdvanced ? 'Hide Filters' : 'More Filters'}
+        </button>
+      </div>
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label htmlFor="filter-name" className="mb-1 block text-xs font-medium text-slate-600">
@@ -78,23 +127,26 @@ export function EventFilters({ onSearch, onReset }: EventFiltersProps) {
 
         <div>
           <label htmlFor="filter-category" className="mb-1 block text-xs font-medium text-slate-600">
-            Category
+            Category (or Custom)
           </label>
-          <select
+          <input
             id="filter-category"
+            type="text"
+            list="category-suggestions"
+            placeholder="Any or custom category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          >
-            {CATEGORIES.map((cat) => (
-              <option key={cat || 'all'} value={cat}>
-                {cat ? cat[0].toUpperCase() + cat.slice(1) : 'All categories'}
-              </option>
-            ))}
-          </select>
+            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+          />
+          <datalist id="category-suggestions">
+            <option value="conference" />
+            <option value="concert" />
+            <option value="sports" />
+            <option value="theatre" />
+          </datalist>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className={`${showAdvanced ? 'grid' : 'hidden sm:grid'} grid-cols-2 gap-2`}>
           <div>
             <label htmlFor="filter-min-price" className="mb-1 block text-xs font-medium text-slate-600">
               Min Price
@@ -125,7 +177,7 @@ export function EventFilters({ onSearch, onReset }: EventFiltersProps) {
           </div>
         </div>
 
-        <div>
+        <div className={showAdvanced ? 'block' : 'hidden sm:block'}>
           <label htmlFor="filter-start-date" className="mb-1 block text-xs font-medium text-slate-600">
             From Date
           </label>
@@ -138,7 +190,7 @@ export function EventFilters({ onSearch, onReset }: EventFiltersProps) {
           />
         </div>
 
-        <div>
+        <div className={showAdvanced ? 'block' : 'hidden sm:block'}>
           <label htmlFor="filter-end-date" className="mb-1 block text-xs font-medium text-slate-600">
             To Date
           </label>
@@ -154,7 +206,7 @@ export function EventFilters({ onSearch, onReset }: EventFiltersProps) {
         <div className="flex items-end gap-2 sm:col-span-2">
           <button
             type="submit"
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
           >
             <Search className="h-4 w-4" />
             Search Events
@@ -162,7 +214,7 @@ export function EventFilters({ onSearch, onReset }: EventFiltersProps) {
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
           >
             <RotateCcw className="h-4 w-4" />
             Reset

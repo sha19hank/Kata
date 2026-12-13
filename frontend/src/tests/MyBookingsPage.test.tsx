@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import * as bookingsApi from '../api/bookings.api';
 import { MyBookingsPage } from '../pages/MyBookingsPage';
@@ -58,7 +59,11 @@ describe('MyBookingsPage', () => {
       },
     ]);
 
-    render(<MyBookingsPage />);
+    render(
+      <MemoryRouter>
+        <MyBookingsPage />
+      </MemoryRouter>,
+    );
 
     await waitFor(() => {
       expect(screen.getByText('Upcoming Summit')).toBeInTheDocument();

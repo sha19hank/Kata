@@ -39,6 +39,7 @@ export function EventCard({ event, onBook, isBooking = false }: EventCardProps) 
   const state = getBookingWindowState(event);
   const isDisabled = !state.isBookable || isBooking;
   const bannerSrc = resolveAssetUrl(event.bannerUrl);
+  const isSellingFast = state.isBookable && event.seatsAvailable > 0 && event.seatsAvailable <= 10;
 
   const formattedDate = new Date(event.dateTime).toLocaleString(undefined, {
     dateStyle: 'medium',
@@ -52,23 +53,33 @@ export function EventCard({ event, onBook, isBooking = false }: EventCardProps) 
   };
 
   return (
-    <article className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md">
+    <article className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md">
       <div>
         {bannerSrc ? (
-          <Link to={`/events/${event.id}`} className="block h-40 w-full overflow-hidden bg-slate-100">
+          <Link to={`/events/${event.id}`} className="relative block h-44 w-full overflow-hidden bg-slate-100">
             <img
               src={bannerSrc}
               alt={event.name}
-              className="h-full w-full object-cover transition duration-300 hover:scale-105"
+              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
             />
+            <span className="absolute right-3 top-3 rounded-full bg-slate-900/80 px-2.5 py-0.5 text-xs font-bold text-white backdrop-blur-xs">
+              {event.ticketPrice === 0 ? 'Free' : `₹${event.ticketPrice.toFixed(0)}`}
+            </span>
           </Link>
         ) : (
-          <div className="flex h-20 items-center justify-between bg-gradient-to-r from-indigo-50 via-slate-50 to-indigo-100 px-5">
+          <div className="flex h-20 items-center justify-between bg-gradient-to-r from-indigo-50 via-slate-50 to-emerald-50/60 px-5">
             <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-indigo-700 shadow-xs">
               <Tag className="h-3 w-3" />
               {event.category}
             </span>
-            <span className="font-mono text-xs font-medium text-slate-500">{event.eventCode}</span>
+            <div className="flex items-center gap-2">
+              {isSellingFast && (
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                  Selling Fast
+                </span>
+              )}
+              <span className="font-mono text-xs font-medium text-slate-500">{event.eventCode}</span>
+            </div>
           </div>
         )}
 
@@ -85,7 +96,7 @@ export function EventCard({ event, onBook, isBooking = false }: EventCardProps) 
 
           <Link
             to={`/events/${event.id}`}
-            className="text-lg font-bold text-slate-900 hover:text-indigo-600"
+            className="text-lg font-bold leading-snug text-slate-900 transition group-hover:text-indigo-600"
           >
             {event.name}
           </Link>
@@ -96,23 +107,23 @@ export function EventCard({ event, onBook, isBooking = false }: EventCardProps) 
 
           <dl className="mt-4 space-y-2 text-sm text-slate-600">
             <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
+              <Calendar className="h-4 w-4 shrink-0 text-indigo-500" />
               <dd>{formattedDate}</dd>
             </div>
             <div className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
+              <MapPin className="h-4 w-4 shrink-0 text-indigo-500" />
               <dd>{event.venue}</dd>
             </div>
             {(event.bookingOpenAt || event.bookingCloseAt) && (
-              <div className="flex items-start gap-2 text-xs text-slate-500">
-                <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-400" />
+              <div className="flex items-start gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600">
+                <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-500" />
                 <dd>
                   {state.notOpenYet && event.bookingOpenAt
-                    ? `Booking opens ${new Date(event.bookingOpenAt).toLocaleString()}`
+                    ? `Opens ${new Date(event.bookingOpenAt).toLocaleString()}`
                     : state.windowClosed
                       ? 'Booking window closed'
                       : event.bookingCloseAt
-                        ? `Booking closes ${new Date(event.bookingCloseAt).toLocaleString()}`
+                        ? `Closes ${new Date(event.bookingCloseAt).toLocaleString()}`
                         : 'Booking live'}
                 </dd>
               </div>
@@ -121,12 +132,16 @@ export function EventCard({ event, onBook, isBooking = false }: EventCardProps) 
               <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
                 <Users className="h-4 w-4 text-slate-400" />
                 {state.isSoldOut ? (
-                  <span className="text-red-600">Sold out</span>
+                  <span className="font-semibold text-red-600">Sold out</span>
                 ) : (
                   <span>{event.seatsAvailable} seats left</span>
                 )}
               </span>
-              <span className="text-base font-bold text-slate-900">
+              <span
+                className={`text-base font-bold ${
+                  event.ticketPrice === 0 ? 'text-emerald-700' : 'text-slate-900'
+                }`}
+              >
                 {event.ticketPrice === 0 ? 'Free' : `₹${event.ticketPrice.toFixed(2)}`}
               </span>
             </div>
@@ -154,7 +169,7 @@ export function EventCard({ event, onBook, isBooking = false }: EventCardProps) 
         <button
           type="submit"
           disabled={isDisabled}
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
+          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
         >
           <Ticket className="h-4 w-4" />
           {isBooking ? 'Booking...' : state.buttonLabel}
