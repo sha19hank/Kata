@@ -224,5 +224,55 @@ describe('Organizations & Delegated Scope Extension (/api/organizations)', () =>
       .set('Authorization', `Bearer ${ownerToken}`);
     expect(ownerDetails.status).toBe(200);
     expect(ownerDetails.body.data.members).toHaveLength(3);
+
+    // Owner adds outsider as a member directly
+    const addMemberRes = await request(app)
+      .post(`/api/organizations/${orgAId}/members`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ email: 'outsider@other.com', department: 'Design' });
+    expect(addMemberRes.status).toBe(200);
+    expect(addMemberRes.body.data.membership.status).toBe('ACTIVE');
+    const addedUserId = addMemberRes.body.data.membership.userId;
+
+    // Owner blocks that member -> blocked user cannot view details, follow, or book ORG_ONLY events
+    const blockRes = await request(app)
+      .post(`/api/organizations/${orgAId}/members/${addedUserId}/block`)
+      .set('Authorization', `Bearer ${ownerToken}`);
+    expect(blockRes.status).toBe(200);
+    expect(blockRes.body.data.membership.status).toBe('BLOCKED');
+
+    const blockedFollow = await request(app)
+      .post('/api/organizations/ALPHA-1/follow')
+      .set('Authorization', `Bearer ${outsiderToken}`)
+      .send({});
+    expect(blockedFollow.status).toBe(403);
+
+    const blockedDetails = await request(app)
+      .get('/api/organizations/ALPHA-1/details')
+      .set('Authorization', `Bearer ${outsiderToken}`);
+    expect(blockedDetails.status).toBe(403);
+
+    const blockedBook = await request(app)
+      .post(`/api/events/${alphaEventId}/book`)
+      .set('Authorization', `Bearer ${outsiderToken}`)
+      .send({ tickets: 1 });
+    expect(blockedBook.status).toBe(403);
+
+    // Unblock restores access, and remove deletes membership
+    const unblockRes = await request(app)
+      .post(`/api/organizations/${orgAId}/members/${addedUserId}/unblock`)
+      .set('Authorization', `Bearer ${ownerToken}`);
+    expect(unblockRes.status).toBe(200);
+    expect(unblockRes.body.data.membership.status).toBe('ACTIVE');
+
+    const removeRes = await request(app)
+      .delete(`/api/organizations/${orgAId}/members/${addedUserId}`)
+      .set('Authorization', `Bearer ${ownerToken}`);
+    expect(removeRes.status).toBe(200);
+
+    const afterRemoveDetails = await request(app)
+      .get('/api/organizations/ALPHA-1/details')
+      .set('Authorization', `Bearer ${outsiderToken}`);
+    expect(afterRemoveDetails.status).toBe(403);
   });
 });

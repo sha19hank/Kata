@@ -50,6 +50,7 @@ model OrganizationMembership {
   userId         String   @map("user_id")
   organizationId String   @map("organization_id")
   memberRole     String   @default("FOLLOWER") @map("member_role")
+  status         String   @default("ACTIVE")
   department     String?
   joinedAt       DateTime @default(now()) @map("joined_at")
 
