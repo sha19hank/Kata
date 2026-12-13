@@ -55,3 +55,35 @@ export async function assignCoAdmin(
   );
   return data.membership;
 }
+
+export async function addOrgMember(
+  organizationId: string,
+  input: { email: string; department?: string; memberRole?: 'FOLLOWER' | 'CO_ADMIN' },
+): Promise<OrganizationMembershipItem> {
+  const data = await apiRequest<{ membership: OrganizationMembershipItem }>(
+    `/organizations/${organizationId}/members`,
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+  );
+  return data.membership;
+}
+
+export async function blockOrgMember(organizationId: string, userId: string): Promise<void> {
+  await apiRequest(`/organizations/${organizationId}/members/${userId}/block`, {
+    method: 'POST',
+  });
+}
+
+export async function unblockOrgMember(organizationId: string, userId: string): Promise<void> {
+  await apiRequest(`/organizations/${organizationId}/members/${userId}/unblock`, {
+    method: 'POST',
+  });
+}
+
+export async function removeOrgMember(organizationId: string, userId: string): Promise<void> {
+  await apiRequest(`/organizations/${organizationId}/members/${userId}`, {
+    method: 'DELETE',
+  });
+}

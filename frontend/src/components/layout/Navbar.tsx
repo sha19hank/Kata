@@ -58,7 +58,7 @@ export function Navbar() {
         ) : (
           <>
             <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
-              <NavLink to="/" end className={navLinkClass}>
+              <NavLink to="/events" className={navLinkClass}>
                 Upcoming Events
               </NavLink>
               <NavLink to="/bookings" className={navLinkClass}>
@@ -146,11 +146,11 @@ export function Navbar() {
             )}
             <div>
               <p className="text-sm font-semibold text-slate-900">{user?.name}</p>
-              <p className="text-xs text-slate-500">View Profile • {user?.role}</p>
+              <p className="text-xs text-slate-500">View Profile</p>
             </div>
           </Link>
           <nav className="flex flex-col gap-1">
-            <NavLink to="/" end className={navLinkClass} onClick={() => setMenuOpen(false)}>
+            <NavLink to="/events" className={navLinkClass} onClick={() => setMenuOpen(false)}>
               Upcoming Events
             </NavLink>
             <NavLink to="/bookings" className={navLinkClass} onClick={() => setMenuOpen(false)}>

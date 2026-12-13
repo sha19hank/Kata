@@ -244,3 +244,16 @@ Protected endpoints require:
 ### `GET /api/organizations/:orgCode/details`
 - **Auth:** Organization member/follower or `ADMIN`
 - **Response `200`:** `{ "success": true, "data": { "organization", "myRole", "memberCount", "admins", "members"?, "events" } }`
+
+### `POST /api/organizations/:id/members`
+- **Auth:** Organization `OWNER`, `CO_ADMIN`, or platform `ADMIN`
+- **Body:** `{ "email": "user@example.com", "department"?: "Design", "memberRole"?: "FOLLOWER" | "CO_ADMIN" }`
+- **Response `200`:** `{ "success": true, "data": { "membership": OrganizationMembership } }`
+
+### `POST /api/organizations/:id/members/:userId/block` & `.../unblock`
+- **Auth:** Organization `OWNER`, `CO_ADMIN`, or platform `ADMIN`
+- **Response `200`:** `{ "success": true, "data": { "membership": OrganizationMembership } }`
+
+### `DELETE /api/organizations/:id/members/:userId`
+- **Auth:** Organization `OWNER`, `CO_ADMIN`, or platform `ADMIN`
+- **Response `200`:** `{ "success": true, "data": { "message": "Member removed from organization" } }`

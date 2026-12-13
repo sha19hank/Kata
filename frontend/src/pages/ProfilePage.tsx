@@ -1,4 +1,4 @@
-import { Building2, Calendar, Camera, KeyRound, Mail, Phone, Shield, Ticket, User } from 'lucide-react';
+import { Building2, Calendar, Camera, KeyRound, Mail, Phone, Ticket, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyBookings } from '../api/bookings.api';
@@ -152,13 +152,9 @@ export function ProfilePage() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold text-slate-900">{profile?.name || 'User Profile'}</h1>
-              <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
-                <Shield className="h-3 w-3" />
-                {profile?.role}
-              </span>
               {(stats?.manageableOrganizationsCount ?? 0) > 0 && (
                 <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                  Org Organizer
+                  Organization Organizer
                 </span>
               )}
             </div>

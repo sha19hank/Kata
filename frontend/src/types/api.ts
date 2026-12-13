@@ -120,6 +120,7 @@ export interface OrganizationDetailsResponse {
     id: string;
     userId: string;
     memberRole: string;
+    status: 'ACTIVE' | 'BLOCKED';
     department: string | null;
     joinedAt: string;
     user: {

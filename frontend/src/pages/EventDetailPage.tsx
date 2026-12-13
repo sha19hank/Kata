@@ -38,7 +38,7 @@ export function EventDetailPage() {
     return (
       <main className="mx-auto max-w-3xl px-4 py-8">
         <Alert variant="error" message={error || 'Event not found'} />
-        <Link to="/" className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600">
+        <Link to="/events" className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600">
           <ArrowLeft className="h-4 w-4" /> Back to Events
         </Link>
       </main>
@@ -71,7 +71,7 @@ export function EventDetailPage() {
 
   return (
     <main className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
-      <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600">
+      <Link to="/events" className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600">
         <ArrowLeft className="h-4 w-4" /> Back to Upcoming Events
       </Link>
 

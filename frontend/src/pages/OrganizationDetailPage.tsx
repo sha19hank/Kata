@@ -1,8 +1,26 @@
-import { ArrowLeft, Calendar, Check, Copy, ShieldCheck, UserPlus, Users } from 'lucide-react';
+import {
+  ArrowLeft,
+  Ban,
+  Calendar,
+  Check,
+  Copy,
+  ShieldCheck,
+  UserCheck,
+  UserPlus,
+  Users,
+  UserX,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { bookTickets } from '../api/bookings.api';
-import { assignCoAdmin, getOrganizationDetails } from '../api/organizations.api';
+import {
+  addOrgMember,
+  assignCoAdmin,
+  blockOrgMember,
+  getOrganizationDetails,
+  removeOrgMember,
+  unblockOrgMember,
+} from '../api/organizations.api';
 import { EventCard } from '../components/events/EventCard';
 import { Alert } from '../components/ui/Alert';
 import { OrganizationDetailsResponse } from '../types/api';
@@ -12,7 +30,10 @@ export function OrganizationDetailPage() {
   const [details, setDetails] = useState<OrganizationDetailsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+
   const [coAdminEmail, setCoAdminEmail] = useState('');
+  const [memberEmail, setMemberEmail] = useState('');
+  const [memberDept, setMemberDept] = useState('');
   const [bookingEventId, setBookingEventId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -47,6 +68,56 @@ export function OrganizationDetailPage() {
       setSuccess('Co-Admin assigned successfully.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to assign co-admin');
+    }
+  };
+
+  const handleAddMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!details || !memberEmail.trim()) return;
+    setError(null);
+    setSuccess(null);
+    try {
+      await addOrgMember(details.organization.id, {
+        email: memberEmail.trim(),
+        department: memberDept.trim() || undefined,
+      });
+      setMemberEmail('');
+      setMemberDept('');
+      await loadDetails();
+      setSuccess('Member added to organization.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add member');
+    }
+  };
+
+  const handleToggleBlock = async (userId: string, currentStatus: 'ACTIVE' | 'BLOCKED') => {
+    if (!details) return;
+    setError(null);
+    setSuccess(null);
+    try {
+      if (currentStatus === 'BLOCKED') {
+        await unblockOrgMember(details.organization.id, userId);
+        setSuccess('Member unblocked.');
+      } else {
+        await blockOrgMember(details.organization.id, userId);
+        setSuccess('Member blocked from this organization.');
+      }
+      await loadDetails();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update member status');
+    }
+  };
+
+  const handleRemoveMember = async (userId: string) => {
+    if (!details) return;
+    setError(null);
+    setSuccess(null);
+    try {
+      await removeOrgMember(details.organization.id, userId);
+      await loadDetails();
+      setSuccess('Member removed from organization.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to remove member');
     }
   };
 
@@ -111,7 +182,8 @@ export function OrganizationDetailPage() {
     );
   }
 
-  const isOwnerOrAdmin = details.myRole === 'OWNER' || details.myRole === 'ADMIN';
+  const isOwnerOrGlobalAdmin = details.myRole === 'OWNER' || details.myRole === 'ADMIN';
+  const isManager = isOwnerOrGlobalAdmin || details.myRole === 'CO_ADMIN';
 
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
@@ -152,7 +224,7 @@ export function OrganizationDetailPage() {
 
           <div className="flex gap-3">
             <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-center">
-              <p className="text-xs text-slate-500">Members</p>
+              <p className="text-xs text-slate-500">Active Members</p>
               <p className="text-xl font-bold text-slate-900">{details.memberCount}</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-center">
@@ -196,8 +268,11 @@ export function OrganizationDetailPage() {
             ))}
           </ul>
 
-          {isOwnerOrAdmin && (
-            <form onSubmit={handleAssignCoAdmin} className="mt-4 flex gap-2 border-t border-slate-100 pt-4">
+          {isOwnerOrGlobalAdmin && (
+            <form
+              onSubmit={handleAssignCoAdmin}
+              className="mt-4 flex gap-2 border-t border-slate-100 pt-4"
+            >
               <input
                 type="email"
                 required
@@ -222,30 +297,102 @@ export function OrganizationDetailPage() {
             <Users className="h-5 w-5 text-indigo-600" />
             Members ({details.memberCount})
           </h2>
+
+          {isManager && (
+            <form onSubmit={handleAddMember} className="mb-4 flex flex-col gap-2 sm:flex-row">
+              <input
+                type="email"
+                required
+                placeholder="Add member email"
+                value={memberEmail}
+                onChange={(e) => setMemberEmail(e.target.value)}
+                className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                placeholder="Dept (optional)"
+                value={memberDept}
+                onChange={(e) => setMemberDept(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm sm:w-32"
+              />
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              >
+                <UserPlus className="h-4 w-4" />
+                Add
+              </button>
+            </form>
+          )}
+
           {details.members ? (
-            <ul className="max-h-64 space-y-2 overflow-y-auto">
-              {details.members.map((m) => (
-                <li
-                  key={m.id}
-                  className="flex items-center justify-between rounded-xl border border-slate-100 p-2.5 text-sm"
-                >
-                  <div>
-                    <p className="font-medium text-slate-900">{m.user.name}</p>
-                    <p className="text-xs text-slate-500">
-                      {m.user.email}
-                      {m.department ? ` • ${m.department}` : ''}
-                    </p>
-                  </div>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
-                    {m.memberRole}
-                  </span>
-                </li>
-              ))}
+            <ul className="max-h-72 space-y-2 overflow-y-auto">
+              {details.members.map((m) => {
+                const canModerate =
+                  m.memberRole !== 'OWNER' &&
+                  (isOwnerOrGlobalAdmin || m.memberRole !== 'CO_ADMIN');
+                return (
+                  <li
+                    key={m.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 p-2.5 text-sm"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium text-slate-900">{m.user.name}</p>
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                          {m.memberRole}
+                        </span>
+                        {m.status === 'BLOCKED' && (
+                          <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">
+                            BLOCKED
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        {m.user.email}
+                        {m.department ? ` • ${m.department}` : ''}
+                      </p>
+                    </div>
+
+                    {canModerate && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleBlock(m.userId, m.status)}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium ${
+                            m.status === 'BLOCKED'
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                              : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                          }`}
+                        >
+                          {m.status === 'BLOCKED' ? (
+                            <>
+                              <UserCheck className="h-3.5 w-3.5" /> Unblock
+                            </>
+                          ) : (
+                            <>
+                              <Ban className="h-3.5 w-3.5" /> Block
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleRemoveMember(m.userId)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
+                        >
+                          <UserX className="h-3.5 w-3.5" /> Remove
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
               This organization has <span className="font-bold">{details.memberCount}</span>{' '}
-              connected member(s). Individual member emails are visible only to organization admins.
+              active member(s). Member directory and moderation tools are available to organization
+              admins.
             </p>
           )}
         </section>
@@ -257,9 +404,7 @@ export function OrganizationDetailPage() {
             <Calendar className="h-5 w-5 text-indigo-600" />
             Organization Events
           </h2>
-          {(details.myRole === 'OWNER' ||
-            details.myRole === 'CO_ADMIN' ||
-            details.myRole === 'ADMIN') && (
+          {isManager && (
             <Link
               to="/admin"
               className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
@@ -289,4 +434,3 @@ export function OrganizationDetailPage() {
     </main>
   );
 }
-

@@ -31,11 +31,19 @@ function AppRoutes() {
     <div className="min-h-screen bg-slate-50">
       <Navbar />
       <Routes>
+        <Route path="/" element={<LandingPage />} />
         <Route
           path="/auth"
           element={isAuthenticated ? <Navigate to="/" replace /> : <AuthPage />}
         />
-        <Route path="/" element={isAuthenticated ? <EventsPage /> : <LandingPage />} />
+        <Route
+          path="/events"
+          element={
+            <ProtectedRoute>
+              <EventsPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/events/:id"
           element={
