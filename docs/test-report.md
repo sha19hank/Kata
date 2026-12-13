@@ -21,19 +21,19 @@ Executed on **2026-12-13** against the final codebase.
  RUN  v3.2.7 <repo>/backend
       Coverage enabled with v8
 
- ✓ tests/integration/bookings.test.ts (11 tests) 4472ms
- ✓ tests/integration/profile.test.ts (4 tests) 4713ms
- ✓ tests/integration/events.test.ts (11 tests) 5489ms
- ✓ tests/integration/auth.test.ts (7 tests) 6094ms
- ✓ tests/integration/organizations.test.ts (2 tests) 3357ms
- ✓ tests/integration/health.test.ts (2 tests) 42ms
- ✓ tests/unit/auth.middleware.test.ts (4 tests) 51ms
- ✓ tests/unit/validators.test.ts (3 tests) 5ms
+ ✓ tests/integration/profile.test.ts (4 tests) 4865ms
+ ✓ tests/integration/auth.test.ts (7 tests) 5122ms
+ ✓ tests/integration/events.test.ts (11 tests) 5626ms
+ ✓ tests/integration/bookings.test.ts (11 tests) 5598ms
+ ✓ tests/integration/organizations.test.ts (2 tests) 4083ms
+ ✓ tests/unit/auth.middleware.test.ts (4 tests) 92ms
+ ✓ tests/integration/health.test.ts (2 tests) 91ms
+ ✓ tests/unit/validators.test.ts (3 tests) 7ms
 
  Test Files  8 passed (8)
       Tests  44 passed (44)
-   Start at  19:18:13
-   Duration  32.59s
+   Start at  19:57:12
+   Duration  35.12s
 ```
 
 ### Coverage Summary (v8)
@@ -70,14 +70,14 @@ All files          |   81.85 |    76.24 |   88.19 |   81.85
 
  RUN  v3.2.7 <repo>/frontend
 
- ✓ src/tests/EventFilters.test.tsx (1 test) 315ms
- ✓ src/tests/MyBookingsPage.test.tsx (1 test) 245ms
- ✓ src/tests/EventCard.test.tsx (4 tests) 371ms
- ✓ src/tests/AuthPage.test.tsx (1 test) 318ms
- ✓ src/tests/LandingPage.test.tsx (1 test) 378ms
+ ✓ src/tests/EventFilters.test.tsx (1 test) 235ms
+ ✓ src/tests/MyBookingsPage.test.tsx (1 test) 225ms
+ ✓ src/tests/EventCard.test.tsx (4 tests) 325ms
+ ✓ src/tests/AuthPage.test.tsx (1 test) 334ms
+ ✓ src/tests/LandingPage.test.tsx (1 test) 356ms
 
  Test Files  5 passed (5)
       Tests  8 passed (8)
-   Start at  19:18:32
-   Duration  6.52s
+   Start at  20:02:19
+   Duration  6.31s
 ```

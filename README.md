@@ -26,7 +26,7 @@ The application follows a layered architecture separating HTTP routing, request 
   - Atomic Booking & Cancellation Engine (`POST /api/events/:id/book`, `GET /api/bookings/me`, `POST /api/bookings/:id/cancel`) enforcing unique event codes, integer ticket counts ≥ 1, past-event restrictions, historical price snapshots, ownership checks, and seat restoration.
   - Responsive React + TypeScript + Tailwind CSS SPA with a centralized API client layer (`frontend/src/api/`).
 - **Product & Organization Extensions (`Karyakram`):**
-  - **Landing Home Page (`/`):** Interactive **Holo Mosaic** canvas hero (`Slate + Indigo + Emerald`), stakeholder workflow tabs (*Attendees*, *Clubs & Societies*, *Organizations & Admins*), 4-pillar reliability cards, and organizer tier showcase.
+  - **Landing Home Page (`/`):** Interactive **Holo Mosaic** canvas hero (`Slate + Indigo + Emerald`), single-row stakeholder workflow tabs (*Attendees*, *Clubs & Societies*, *Orgs & Admins*), 4-pillar engineering cards, organizer tier showcase, and an **About & Contact Us** (`#contact`) section.
   - **User Profile (`/profile`):** Uploadable profile avatar (`POST /api/uploads/avatar`), editable bio/phone/affiliation/department, activity stats, connected orgs, recent bookings, and password change (`PUT /api/users/me/password`).
   - **Organizations (`/organizations`, `/organizations/:orgCode`):** Mandatory custom `orgCode` on creation (automatically unlocking **Admin Console** for the org creator), follow by code with optional department, organization detail view (admins, member counts, org events), delegated `CO_ADMIN` assignment, and member moderation (Add / Block / Unblock / Remove).
   - **Event Organizers & Booking Windows:** Optional event banner uploads (`POST /api/uploads/banner`), custom event categories, optional `bookingOpenAt`/`bookingCloseAt` windows enforced atomically on the backend, live seat sync in Admin Console, and clickable attendee/revenue inspection (`GET /api/events/:id/bookings`).
@@ -135,17 +135,25 @@ npm test
 
 ## Application Screenshots
 
-| Login & Registration | Upcoming Events & Filters |
+| Landing Hero (`HoloMosaic` Canvas) | Tailored Role Workflows |
 |---|---|
-| ![Login Screen](docs/screenshots/1-auth-login.png) | ![Upcoming Events](docs/screenshots/2-upcoming-events.png) |
+| ![Landing Hero](docs/screenshots/1-landing-hero.png) | ![Tailored Workflows](docs/screenshots/2-landing-workflows.png) |
 
-| My Bookings & Cancellation | Organizations (`COLLEGE-TECH`) |
+| About & Contact Section | Login & Registration |
 |---|---|
-| ![My Bookings](docs/screenshots/3-my-bookings.png) | ![Organizations](docs/screenshots/4-organizations.png) |
+| ![About & Contact](docs/screenshots/3-landing-contact.png) | ![Login & Registration](docs/screenshots/4-auth-login.png) |
 
-| Admin Event Management Console |
+| Upcoming Events & Search Filters | My Bookings & Cancellation |
+|---|---|
+| ![Upcoming Events](docs/screenshots/5-upcoming-events.png) | ![My Bookings](docs/screenshots/6-my-bookings.png) |
+
+| Organizations (`COLLEGE-TECH`) | Admin Event Management Console |
+|---|---|
+| ![Organizations](docs/screenshots/7-organizations.png) | ![Admin Console](docs/screenshots/8-admin-console.png) |
+
+| User Profile & Security |
 |---|
-| ![Admin Console](docs/screenshots/5-admin-console.png) |
+| ![User Profile](docs/screenshots/9-profile.png) |
 
 ---
 
@@ -159,13 +167,13 @@ npm test
 ## My AI Usage
 
 ### AI Tools Used
-1. **ChatGPT:** Used during initial requirements analysis to translate the official Incubyte assessment PDF and handwritten notebook diagrams into a structured implementation brief.
-2. **Antigravity (Google DeepMind):** Used as an AI pair-programming assistant throughout TDD test authoring, database schema/migrations, Express/Prisma implementation, React + Tailwind + HTML5 Canvas UI engineering, and documentation.
+1. **ChatGPT:** Used during initial requirements analysis to translate the official Incubyte assessment PDF and handwritten notebook architecture sketches into the structured implementation brief saved verbatim in [prompts/chatgpt-session.md](prompts/chatgpt-session.md).
+2. **Antigravity (Google DeepMind):** Used as an AI pair-programming assistant throughout TDD test authoring, database schema/migrations, Express/Prisma implementation, React + Tailwind + HTML5 Canvas UI engineering, screenshot verification, and documentation, logged verbatim in [prompts/antigravity-session.jsonl](prompts/antigravity-session.jsonl).
 
 ### How Each Tool Was Used
 - **Planning & Contract Design:** Resolved requirement trade-offs against the official assessment, researched OWASP multi-tenant RBAC standards (choosing Option 2: default `USER` registration with organization creation unlocking scoped Admin Console), and documented `docs/api-contract.md` before coding.
 - **TDD Workflow (Red → Green → Refactor):** For every backend slice (Auth, Events, Bookings/Concurrency, Organizations, Profile/Uploads, Member Moderation), failing Vitest + Supertest integration tests were written and executed first (`RED`), followed by minimal layered implementation (`GREEN`) and `Co-authored-by:` commits.
-- **Frontend & Visual Craft:** Built the responsive React SPA with a centralized API client, custom `HoloMosaic` canvas background in the hero section, interactive persona showcase cards, ticket-stub booking cards, and Vitest + React Testing Library specs.
+- **Frontend & Visual Craft:** Built the responsive React SPA with a centralized API client, custom `HoloMosaic` canvas background in the hero section, interactive single-row persona workflow tabs, pastel & dark surface layering, ticket-stub booking cards, About & Contact section, and Vitest + React Testing Library specs.
 
 ### Reflection & Human Review
 - **What AI accelerated:** Rapidly scaffolding clean TypeScript/Express layers, Zod schemas, Tailwind layouts, and thorough concurrency tests (`Promise.all` race tests for overselling and double-cancellation).
