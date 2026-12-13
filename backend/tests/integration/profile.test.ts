@@ -81,7 +81,7 @@ describe('User Profile & Uploads API (/api/users, /api/uploads)', () => {
         name: 'Shashank Updated',
         bio: 'Final year CS student and robotics enthusiast',
         phone: '+91-9876543210',
-        affiliation: 'KIIT University',
+        affiliation: 'College University',
         department: 'Computer Science',
       });
 
@@ -90,7 +90,7 @@ describe('User Profile & Uploads API (/api/users, /api/uploads)', () => {
       name: 'Shashank Updated',
       bio: 'Final year CS student and robotics enthusiast',
       phone: '+91-9876543210',
-      affiliation: 'KIIT University',
+      affiliation: 'College University',
       department: 'Computer Science',
     });
   });

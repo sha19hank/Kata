@@ -1,4 +1,4 @@
-# Test Suite Report — Karyakram Event Ticket Booking System
+# Test Suite Report ~ Karyakram Event Ticket Booking System
 
 Executed on **2026-12-13** against the final codebase.
 
@@ -18,7 +18,7 @@ Executed on **2026-12-13** against the final codebase.
 > karyakram-backend@1.0.0 test:coverage
 > vitest run --coverage
 
- RUN  v3.2.7 C:/Users/KIIT0001/Downloads/Kata/backend
+ RUN  v3.2.7 <repo>/backend
       Coverage enabled with v8
 
  ✓ tests/integration/bookings.test.ts (11 tests) 4472ms
@@ -68,7 +68,7 @@ All files          |   81.85 |    76.24 |   88.19 |   81.85
 > karyakram-frontend@1.0.0 test
 > vitest run
 
- RUN  v3.2.7 C:/Users/KIIT0001/Downloads/Kata/frontend
+ RUN  v3.2.7 <repo>/frontend
 
  ✓ src/tests/EventFilters.test.tsx (1 test) 315ms
  ✓ src/tests/MyBookingsPage.test.tsx (1 test) 245ms

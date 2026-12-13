@@ -260,7 +260,7 @@ export function ProfilePage() {
                 id="prof-affil"
                 value={affiliation}
                 onChange={(e) => setAffiliation(e.target.value)}
-                placeholder="e.g. KIIT University or Incubyte"
+                placeholder="e.g. College or Incubyte"
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
               />
             </div>

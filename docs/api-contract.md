@@ -1,4 +1,4 @@
-# API Integration Contract — Event Ticket Booking System (Karyakram)
+# API Integration Contract ~ Event Ticket Booking System (Karyakram)
 
 Base URL: `http://localhost:4000/api`
 
@@ -181,7 +181,7 @@ Protected endpoints require:
 
 ### `POST /api/organizations`
 - **Auth:** `USER` or `ADMIN`
-- **Body:** `{ "name": "KIIT Robotics Society", "orgCode": "KIIT-ROBO", "description": "..." }` (`orgCode` optional — auto-generated if omitted)
+- **Body:** `{ "name": "College Robotics Society", "orgCode": "COLLEGE-ROBO", "description": "..." }`
 - **Response `201`:** `{ "success": true, "data": { "organization": Organization } }`
 - **Errors:** `400 VALIDATION_ERROR`, `409 DUPLICATE_ORG_CODE`
 

@@ -101,11 +101,11 @@ async function seed(): Promise<void> {
   }
 
   const org = await prisma.organization.upsert({
-    where: { orgCode: 'KIIT-TECH' },
+    where: { orgCode: 'COLLEGE-TECH' },
     update: {},
     create: {
-      orgCode: 'KIIT-TECH',
-      name: 'KIIT Tech & Cultural Campus',
+      orgCode: 'COLLEGE-TECH',
+      name: 'College Tech & Cultural Campus',
       description: 'Official campus societies, auditorium talks, and annual festivals.',
       ownerId: admin.id,
     },
@@ -123,7 +123,7 @@ async function seed(): Promise<void> {
     },
   });
 
-  console.log('Seeded demo admin (admin@karyakram.dev / Admin@123), user (user@karyakram.dev / User@123), org KIIT-TECH, and 5 sample events.');
+  console.log('Seeded demo admin (admin@karyakram.dev / Admin@123), user (user@karyakram.dev / User@123), org COLLEGE-TECH, and 5 sample events.');
 }
 
 seed()

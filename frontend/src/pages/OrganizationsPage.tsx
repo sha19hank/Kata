@@ -138,7 +138,7 @@ export function OrganizationsPage() {
             <input
               id="follow-code"
               required
-              placeholder="e.g. KIIT-TECH"
+              placeholder="e.g. COLLEGE-TECH"
               value={followCode}
               onChange={(e) => setFollowCode(e.target.value.toUpperCase())}
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm uppercase"
@@ -232,7 +232,7 @@ export function OrganizationsPage() {
         ) : memberships.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
             You have not joined or created any organizations yet. Try connecting to{' '}
-            <span className="font-mono font-semibold">KIIT-TECH</span>.
+            <span className="font-mono font-semibold">COLLEGE-TECH</span>.
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

@@ -5,6 +5,9 @@ import {
   CheckCircle2,
   Clock,
   Lock,
+  Mail,
+  MapPin,
+  Send,
   ShieldCheck,
   Ticket,
   Users,
@@ -53,14 +56,14 @@ const PERSONA_DATA: Record<
     eyebrow: 'For Campus Chapters & Communities',
     headline: 'Give your members one verified home with a custom org code.',
     summary:
-      'Launch your club or college workspace with a custom code like KIIT-TECH. Share events publicly across campus or restrict sessions exclusively to your members.',
+      'Launch your club or college workspace with a custom code like COLLEGE-TECH. Share events publicly across campus or restrict sessions exclusively to your members.',
     bullets: [
       'Mandatory custom Organization Code so members find you effortlessly',
       'Optional department tags and full member moderation (add, block, remove)',
       'Dedicated Organization Detail Hub showing admins, members, and events',
     ],
-    previewTitle: 'KIIT Tech & Cultural Campus',
-    previewBadge: 'ORG CODE: KIIT-TECH',
+    previewTitle: 'College Tech & Cultural Campus',
+    previewBadge: 'ORG CODE: COLLEGE-TECH',
     previewRows: [
       { label: 'Admins & Co-Admins', value: 'Owner + Delegated Hosts' },
       { label: 'Audience Control', value: 'Public or Members-Only', accent: true },
@@ -68,7 +71,7 @@ const PERSONA_DATA: Record<
     ],
   },
   organizers: {
-    label: 'Organizations & Admins',
+    label: 'Orgs & Admins',
     eyebrow: 'For Event Heads & Companies',
     headline: 'Create an organization once, and unlock your full Admin Console.',
     summary:
@@ -91,7 +94,21 @@ const PERSONA_DATA: Record<
 export function LandingPage() {
   const { isAuthenticated, canAccessAdmin } = useAuth();
   const [activePersona, setActivePersona] = useState<PersonaKey>('attendees');
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactMessage, setContactMessage] = useState('');
+  const [contactSent, setContactSent] = useState(false);
+
   const persona = PERSONA_DATA[activePersona];
+
+  const handleContactSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!contactName.trim() || !contactEmail.trim() || !contactMessage.trim()) return;
+    setContactSent(true);
+    setContactName('');
+    setContactEmail('');
+    setContactMessage('');
+  };
 
   return (
     <main className="mx-auto max-w-6xl space-y-24 px-4 py-10 sm:px-6 sm:py-16">
@@ -116,7 +133,6 @@ export function LandingPage() {
           mouseInteraction={true}
           flipOnClick={true}
         />
-        {/* Contrast scrim behind text so copy stays crisp against metallic mosaic shimmer */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_left,rgba(15,23,42,0.94)_0%,rgba(15,23,42,0.8)_55%,rgba(15,23,42,0.52)_100%)]"
@@ -209,8 +225,8 @@ export function LandingPage() {
 
       {/* Section 2: Soft Pastel Indigo Interactive Workflow Showcase */}
       <section className="space-y-8 rounded-3xl border border-indigo-200/70 bg-indigo-50/75 p-7 shadow-xs sm:p-12">
-        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <div className="max-w-2xl space-y-2">
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div className="max-w-xl space-y-2">
             <p className="font-mono text-xs font-semibold uppercase tracking-wider text-indigo-700">
               Built for Every Role
             </p>
@@ -226,7 +242,7 @@ export function LandingPage() {
           <div
             role="tablist"
             aria-label="Platform workflows"
-            className="inline-flex flex-wrap gap-1.5 rounded-2xl border border-indigo-200/70 bg-white/90 p-1.5 shadow-xs"
+            className="inline-flex w-fit max-w-full shrink-0 flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl border border-indigo-200/70 bg-white/95 p-1.5 shadow-xs"
           >
             {(Object.keys(PERSONA_DATA) as PersonaKey[]).map((key) => {
               const active = activePersona === key;
@@ -237,7 +253,7 @@ export function LandingPage() {
                   aria-selected={active}
                   type="button"
                   onClick={() => setActivePersona(key)}
-                  className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                  className={`shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
                     active
                       ? 'bg-indigo-600 text-white shadow-xs'
                       : 'text-slate-600 hover:bg-indigo-50 hover:text-indigo-900'
@@ -452,6 +468,114 @@ export function LandingPage() {
               </ul>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Section 5: About & Contact Us */}
+      <section
+        id="contact"
+        className="grid grid-cols-1 gap-8 rounded-3xl border border-slate-800 bg-slate-900 p-8 text-white shadow-xl sm:p-12 lg:grid-cols-12"
+      >
+        <div className="space-y-5 lg:col-span-6">
+          <span className="inline-block rounded-full border border-indigo-400/30 bg-indigo-950/70 px-3.5 py-1 font-mono text-xs font-semibold text-indigo-200">
+            About &amp; Contact
+          </span>
+          <h2 className="text-3xl font-bold tracking-tight text-white">
+            Built for Campus Communities &amp; Modern Organizers
+          </h2>
+          <p className="text-sm leading-relaxed text-slate-300 sm:text-base">
+            Karyakram brings college clubs, auditorium talks, cultural fests, and company gatherings
+            onto one dependable ticketing platform. Designed with strict test-driven engineering so
+            organizers never worry about overselling or unauthorized access.
+          </p>
+
+          <div className="space-y-3 pt-2 text-sm text-slate-300">
+            <div className="flex items-center gap-3">
+              <Mail className="h-4 w-4 text-indigo-400" />
+              <span>hello@karyakram.dev</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <MapPin className="h-4 w-4 text-emerald-400" />
+              <span>Built for Colleges, Societies &amp; Organizations</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-700/80 bg-slate-800/75 p-6 lg:col-span-6">
+          <h3 className="text-lg font-bold text-white">Send us a message</h3>
+          <p className="mt-1 text-xs text-slate-400">
+            Questions about onboarding your college society or organization? Drop a note below.
+          </p>
+
+          {contactSent ? (
+            <div className="mt-5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 p-5 text-sm text-emerald-200">
+              <p className="font-semibold">Message received!</p>
+              <p className="mt-1 text-xs text-emerald-100/90">
+                Thank you for reaching out to Karyakram. Our team will follow up via email.
+              </p>
+              <button
+                type="button"
+                onClick={() => setContactSent(false)}
+                className="mt-3 text-xs font-semibold text-white underline"
+              >
+                Send another message
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleContactSubmit} className="mt-4 space-y-3.5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="contact-name" className="mb-1 block text-xs text-slate-300">
+                    Your Name
+                  </label>
+                  <input
+                    id="contact-name"
+                    type="text"
+                    required
+                    value={contactName}
+                    onChange={(e) => setContactName(e.target.value)}
+                    placeholder="Aarav Sharma"
+                    className="w-full rounded-xl border border-slate-600 bg-slate-900/80 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="contact-email" className="mb-1 block text-xs text-slate-300">
+                    Email
+                  </label>
+                  <input
+                    id="contact-email"
+                    type="email"
+                    required
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    placeholder="you@college.edu"
+                    className="w-full rounded-xl border border-slate-600 bg-slate-900/80 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="contact-msg" className="mb-1 block text-xs text-slate-300">
+                  Message
+                </label>
+                <textarea
+                  id="contact-msg"
+                  rows={3}
+                  required
+                  value={contactMessage}
+                  onChange={(e) => setContactMessage(e.target.value)}
+                  placeholder="Tell us about your event or organization..."
+                  className="w-full rounded-xl border border-slate-600 bg-slate-900/80 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
+              >
+                <Send className="h-4 w-4" />
+                Send Message
+              </button>
+            </form>
+          )}
         </div>
       </section>
     </main>

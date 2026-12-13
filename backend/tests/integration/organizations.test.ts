@@ -70,21 +70,21 @@ describe('Organizations & Delegated Scope Extension (/api/organizations)', () =>
       .post('/api/organizations')
       .set('Authorization', `Bearer ${ownerToken}`)
       .send({
-        name: 'KIIT Robotics Society',
-        orgCode: 'KIIT-ROBO',
+        name: 'College Robotics Society',
+        orgCode: 'COLLEGE-ROBO',
         description: 'Campus robotics club',
       });
 
     expect(res.status).toBe(201);
     expect(res.body.data.organization).toMatchObject({
-      name: 'KIIT Robotics Society',
-      orgCode: 'KIIT-ROBO',
+      name: 'College Robotics Society',
+      orgCode: 'COLLEGE-ROBO',
     });
 
     const dup = await request(app)
       .post('/api/organizations')
       .set('Authorization', `Bearer ${outsiderToken}`)
-      .send({ name: 'Another Org', orgCode: 'KIIT-ROBO' });
+      .send({ name: 'Another Org', orgCode: 'COLLEGE-ROBO' });
     expect(dup.status).toBe(409);
   });
 

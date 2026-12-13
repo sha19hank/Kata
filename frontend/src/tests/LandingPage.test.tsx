@@ -31,7 +31,7 @@ describe('LandingPage', () => {
       screen.getByText(/give your members one verified home with a custom org code/i),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: /organizations & admins/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /orgs & admins/i }));
     expect(
       screen.getByText(/create an organization once, and unlock your full admin console/i),
     ).toBeInTheDocument();

@@ -1,4 +1,4 @@
-# Karyakram — Event Ticket Booking System
+# Karyakram ~ Event Ticket Booking System
 
 A full-stack, test-driven **Event Ticket Booking System** built for the Incubyte Software Craftsperson TDD Kata, extended with an **organization-oriented event workflow** (custom organization codes, member moderation, delegated co-admins, live booking windows, optional banner uploads, and user profiles).
 
@@ -115,7 +115,7 @@ After running `npm run prisma:seed`, you can sign in immediately (or click the q
 
 | Role | Email | Password |
 |---|---|---|
-| Admin (Owner of `KIIT-TECH`) | `admin@karyakram.dev` | `Admin@123` |
+| Admin (Owner of `COLLEGE-TECH`) | `admin@karyakram.dev` | `Admin@123` |
 | Attendee (`USER`) | `user@karyakram.dev` | `User@123` |
 
 ### 4. Running Tests
@@ -139,7 +139,7 @@ npm test
 |---|---|
 | ![Login Screen](docs/screenshots/1-auth-login.png) | ![Upcoming Events](docs/screenshots/2-upcoming-events.png) |
 
-| My Bookings & Cancellation | Organizations (`KIIT-TECH`) |
+| My Bookings & Cancellation | Organizations (`COLLEGE-TECH`) |
 |---|---|
 | ![My Bookings](docs/screenshots/3-my-bookings.png) | ![Organizations](docs/screenshots/4-organizations.png) |
 
