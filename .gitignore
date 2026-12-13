@@ -1,0 +1,32 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+coverage/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Databases
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Reference assessment materials (kept locally, excluded from submission repo)
+*.pdf
+1.jpeg
+2.jpeg
+3.jpeg
+4.jpeg
+5.jpeg
+Chatgptgiven_antigravity_implementation_brief.md
