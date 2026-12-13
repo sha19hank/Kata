@@ -16,10 +16,44 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
-  createdEvents Event[]   @relation("EventCreator")
-  bookings      Booking[]
+  createdEvents           Event[]                  @relation("EventCreator")
+  bookings                Booking[]
+  ownedOrganizations      Organization[]           @relation("OrganizationOwner")
+  organizationMemberships OrganizationMembership[]
 
   @@map("users")
+}
+
+model Organization {
+  id          String   @id @default(cuid())
+  orgCode     String   @unique @map("org_code")
+  name        String
+  description String?
+  ownerId     String   @map("owner_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  owner       User                     @relation("OrganizationOwner", fields: [ownerId], references: [id])
+  memberships OrganizationMembership[]
+  events      Event[]
+
+  @@map("organizations")
+}
+
+model OrganizationMembership {
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  organizationId String   @map("organization_id")
+  memberRole     String   @default("FOLLOWER") @map("member_role")
+  department     String?
+  joinedAt       DateTime @default(now()) @map("joined_at")
+
+  user         User         @relation(fields: [userId], references: [id])
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([userId, organizationId])
+  @@index([organizationId])
+  @@map("organization_memberships")
 }
 
 model Event {
@@ -34,15 +68,19 @@ model Event {
   description    String?
   bannerUrl      String?   @map("banner_url")
   endDateTime    DateTime? @map("end_date_time")
+  visibility     String    @default("PUBLIC")
+  organizationId String?   @map("organization_id")
   createdById    String    @map("created_by_id")
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  createdBy User      @relation("EventCreator", fields: [createdById], references: [id])
-  bookings  Booking[]
+  createdBy    User          @relation("EventCreator", fields: [createdById], references: [id])
+  organization Organization? @relation(fields: [organizationId], references: [id])
+  bookings     Booking[]
 
   @@index([dateTime])
   @@index([category])
+  @@index([organizationId])
   @@map("events")
 }
 

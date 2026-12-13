@@ -32,6 +32,8 @@ export async function clearTestDatabase(): Promise<void> {
   const prisma = getPrisma();
   await prisma.booking.deleteMany();
   await prisma.event.deleteMany();
+  await prisma.organizationMembership.deleteMany();
+  await prisma.organization.deleteMany();
   await prisma.user.deleteMany();
 }
 
