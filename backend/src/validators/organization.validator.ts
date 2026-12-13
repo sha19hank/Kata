@@ -23,6 +23,13 @@ export const assignCoAdminSchema = z.object({
   email: z.string().trim().email('Valid user email is required').transform((v) => v.toLowerCase()),
 });
 
+export const addMemberSchema = z.object({
+  email: z.string().trim().email('Valid user email is required').transform((v) => v.toLowerCase()),
+  department: z.string().trim().max(80).optional().nullable(),
+  memberRole: z.enum(['FOLLOWER', 'CO_ADMIN']).optional(),
+});
+
 export type CreateOrganizationInput = z.infer<typeof createOrganizationSchema>;
 export type FollowOrganizationInput = z.infer<typeof followOrganizationSchema>;
 export type AssignCoAdminInput = z.infer<typeof assignCoAdminSchema>;
+export type AddMemberInput = z.infer<typeof addMemberSchema>;

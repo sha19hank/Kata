@@ -1,15 +1,20 @@
 import { Router } from 'express';
 import {
+  addMemberHandler,
   assignCoAdminHandler,
+  blockMemberHandler,
   createOrganizationHandler,
   followOrganizationHandler,
   getMyOrganizationsHandler,
   getOrganizationByCodeHandler,
   getOrganizationDetailsHandler,
+  removeMemberHandler,
+  unblockMemberHandler,
 } from '../controllers/organization.controller';
 import { authenticate } from '../middleware/auth';
 import { validateBody } from '../middleware/validate';
 import {
+  addMemberSchema,
   assignCoAdminSchema,
   createOrganizationSchema,
   followOrganizationSchema,
@@ -33,3 +38,11 @@ organizationRouter.post(
   validateBody(assignCoAdminSchema),
   assignCoAdminHandler,
 );
+organizationRouter.post(
+  '/:id/members',
+  validateBody(addMemberSchema),
+  addMemberHandler,
+);
+organizationRouter.post('/:id/members/:userId/block', blockMemberHandler);
+organizationRouter.post('/:id/members/:userId/unblock', unblockMemberHandler);
+organizationRouter.delete('/:id/members/:userId', removeMemberHandler);

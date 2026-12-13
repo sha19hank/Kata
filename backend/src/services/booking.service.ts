@@ -33,7 +33,7 @@ export class BookingService {
       const membership = existingEvent.organizationId
         ? await this.orgRepo.findMembership(userId, existingEvent.organizationId)
         : null;
-      if (!membership) {
+      if (!membership || membership.status !== 'ACTIVE') {
         throw new ForbiddenError(
           'Organization membership is required to book this event',
           'ORG_MEMBERSHIP_REQUIRED',

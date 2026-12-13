@@ -92,3 +92,73 @@ export async function assignCoAdminHandler(
     next(err);
   }
 }
+
+export async function addMemberHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const membership = await orgService.addMember(
+      String(req.params.id),
+      req.user!,
+      req.body,
+    );
+    sendSuccess(res, { membership }, 200);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function blockMemberHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const membership = await orgService.setMemberStatus(
+      String(req.params.id),
+      req.user!,
+      String(req.params.userId),
+      'BLOCKED',
+    );
+    sendSuccess(res, { membership }, 200);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function unblockMemberHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const membership = await orgService.setMemberStatus(
+      String(req.params.id),
+      req.user!,
+      String(req.params.userId),
+      'ACTIVE',
+    );
+    sendSuccess(res, { membership }, 200);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function removeMemberHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    await orgService.removeMember(
+      String(req.params.id),
+      req.user!,
+      String(req.params.userId),
+    );
+    sendSuccess(res, { message: 'Member removed from organization' }, 200);
+  } catch (err) {
+    next(err);
+  }
+}

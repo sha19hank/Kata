@@ -71,3 +71,4 @@ export const uploadRouter = Router();
 uploadRouter.use(authenticate);
 uploadRouter.post('/banner', handleUpload('banners'));
 uploadRouter.post('/avatar', handleUpload('avatars'));
+

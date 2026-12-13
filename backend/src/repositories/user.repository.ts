@@ -56,7 +56,7 @@ export class UserRepository {
         include: { event: { select: { dateTime: true } } },
       }),
       prisma.organizationMembership.findMany({
-        where: { userId },
+        where: { userId, status: 'ACTIVE' },
         select: { memberRole: true },
       }),
     ]);

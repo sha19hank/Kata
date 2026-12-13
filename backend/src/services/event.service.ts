@@ -51,6 +51,7 @@ export class EventService {
     const membership = await this.orgRepo.findMembership(actor.id, organizationId);
     if (
       !membership ||
+      membership.status !== 'ACTIVE' ||
       (membership.memberRole !== 'OWNER' && membership.memberRole !== 'CO_ADMIN')
     ) {
       throw new ForbiddenError('Insufficient permissions for this organization');
@@ -156,7 +157,7 @@ export class EventService {
       const membership = event.organizationId
         ? await this.orgRepo.findMembership(actor.id, event.organizationId)
         : null;
-      if (!membership) {
+      if (!membership || membership.status !== 'ACTIVE') {
         throw new ForbiddenError(
           'Organization membership is required to view this event',
           'ORG_MEMBERSHIP_REQUIRED',

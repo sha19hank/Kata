@@ -6,8 +6,9 @@ import {
 } from '../repositories/organization.repository';
 import { UserRepository } from '../repositories/user.repository';
 import { AuthUser } from '../types/express';
-import { ConflictError, ForbiddenError, NotFoundError } from '../utils/errors';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/errors';
 import {
+  AddMemberInput,
   AssignCoAdminInput,
   CreateOrganizationInput,
   FollowOrganizationInput,
@@ -34,6 +35,33 @@ export class OrganizationService {
     private readonly orgRepo = new OrganizationRepository(),
     private readonly userRepo = new UserRepository(),
   ) {}
+
+  private async assertOrgManager(
+    organizationId: string,
+    actor: AuthUser,
+  ): Promise<'ADMIN' | 'OWNER' | 'CO_ADMIN'> {
+    const org = await this.orgRepo.findById(organizationId);
+    if (!org) {
+      throw new NotFoundError('Organization not found', 'ORGANIZATION_NOT_FOUND');
+    }
+
+    if (actor.role === 'ADMIN') {
+      return 'ADMIN';
+    }
+
+    const membership = await this.orgRepo.findMembership(actor.id, organizationId);
+    if (
+      !membership ||
+      membership.status !== 'ACTIVE' ||
+      (membership.memberRole !== 'OWNER' && membership.memberRole !== 'CO_ADMIN')
+    ) {
+      throw new ForbiddenError(
+        'Only organization owners or co-admins can manage organization members',
+      );
+    }
+
+    return membership.memberRole as 'OWNER' | 'CO_ADMIN';
+  }
 
   async createOrganization(
     input: CreateOrganizationInput,
@@ -88,18 +116,27 @@ export class OrganizationService {
     }
 
     const myMembership = details.memberships.find((m) => m.userId === actor.id);
-    if (!myMembership && actor.role !== 'ADMIN') {
-      throw new ForbiddenError(
-        'You must belong to or follow this organization to view its details',
-        'ORG_MEMBERSHIP_REQUIRED',
-      );
+    if (actor.role !== 'ADMIN') {
+      if (!myMembership) {
+        throw new ForbiddenError(
+          'You must belong to or follow this organization to view its details',
+          'ORG_MEMBERSHIP_REQUIRED',
+        );
+      }
+      if (myMembership.status === 'BLOCKED') {
+        throw new ForbiddenError(
+          'You have been blocked from this organization',
+          'ORG_BLOCKED',
+        );
+      }
     }
 
     const myRole = myMembership?.memberRole || 'ADMIN';
     const isManager =
       actor.role === 'ADMIN' || myRole === 'OWNER' || myRole === 'CO_ADMIN';
 
-    const admins = details.memberships
+    const activeMemberships = details.memberships.filter((m) => m.status === 'ACTIVE');
+    const admins = activeMemberships
       .filter((m) => m.memberRole === 'OWNER' || m.memberRole === 'CO_ADMIN')
       .map((m) => ({
         userId: m.userId,
@@ -115,7 +152,7 @@ export class OrganizationService {
     return {
       organization: orgOnly,
       myRole,
-      memberCount: memberships.length,
+      memberCount: activeMemberships.length,
       admins,
       ...(isManager ? { members: memberships } : {}),
       events,
@@ -130,6 +167,10 @@ export class OrganizationService {
     const org = await this.getByOrgCode(orgCode);
     const existing = await this.orgRepo.findMembership(userId, org.id);
 
+    if (existing?.status === 'BLOCKED') {
+      throw new ForbiddenError('You have been blocked from this organization', 'ORG_BLOCKED');
+    }
+
     const roleToKeep =
       existing && (existing.memberRole === 'OWNER' || existing.memberRole === 'CO_ADMIN')
         ? (existing.memberRole as 'OWNER' | 'CO_ADMIN')
@@ -139,6 +180,7 @@ export class OrganizationService {
       userId,
       organizationId: org.id,
       memberRole: roleToKeep,
+      status: 'ACTIVE',
       department: input.department ?? existing?.department ?? null,
     });
   }
@@ -148,18 +190,11 @@ export class OrganizationService {
     actor: AuthUser,
     input: AssignCoAdminInput,
   ): Promise<OrganizationMembership> {
-    const org = await this.orgRepo.findById(organizationId);
-    if (!org) {
-      throw new NotFoundError('Organization not found', 'ORGANIZATION_NOT_FOUND');
-    }
-
-    if (actor.role !== 'ADMIN') {
-      const actorMembership = await this.orgRepo.findMembership(actor.id, organizationId);
-      if (!actorMembership || actorMembership.memberRole !== 'OWNER') {
-        throw new ForbiddenError(
-          'Only organization owners or platform admins can assign co-admins',
-        );
-      }
+    const actorRole = await this.assertOrgManager(organizationId, actor);
+    if (actorRole !== 'ADMIN' && actorRole !== 'OWNER') {
+      throw new ForbiddenError(
+        'Only organization owners or platform admins can assign co-admins',
+      );
     }
 
     const targetUser = await this.userRepo.findByEmail(input.email);
@@ -174,6 +209,85 @@ export class OrganizationService {
       userId: targetUser.id,
       organizationId,
       memberRole: 'CO_ADMIN',
+      status: 'ACTIVE',
     });
+  }
+
+  async addMember(
+    organizationId: string,
+    actor: AuthUser,
+    input: AddMemberInput,
+  ): Promise<OrganizationMembership> {
+    const actorRole = await this.assertOrgManager(organizationId, actor);
+    const requestedRole = input.memberRole || 'FOLLOWER';
+
+    if (requestedRole === 'CO_ADMIN' && actorRole !== 'ADMIN' && actorRole !== 'OWNER') {
+      throw new ForbiddenError('Only organization owners can add co-admins');
+    }
+
+    const targetUser = await this.userRepo.findByEmail(input.email);
+    if (!targetUser) {
+      throw new NotFoundError(
+        `No user found with email '${input.email}'`,
+        'USER_NOT_FOUND',
+      );
+    }
+
+    const existing = await this.orgRepo.findMembership(targetUser.id, organizationId);
+    const finalRole =
+      existing?.memberRole === 'OWNER' ? 'OWNER' : requestedRole;
+
+    return this.orgRepo.upsertMembership({
+      userId: targetUser.id,
+      organizationId,
+      memberRole: finalRole,
+      status: 'ACTIVE',
+      department: input.department ?? existing?.department ?? null,
+    });
+  }
+
+  async setMemberStatus(
+    organizationId: string,
+    actor: AuthUser,
+    targetUserId: string,
+    status: 'BLOCKED' | 'ACTIVE',
+  ): Promise<OrganizationMembership> {
+    const actorRole = await this.assertOrgManager(organizationId, actor);
+    const target = await this.orgRepo.findMembership(targetUserId, organizationId);
+    if (!target) {
+      throw new NotFoundError('Organization member not found', 'MEMBER_NOT_FOUND');
+    }
+
+    if (target.memberRole === 'OWNER') {
+      throw new ValidationError('Cannot block or modify the organization owner');
+    }
+
+    if (target.memberRole === 'CO_ADMIN' && actorRole === 'CO_ADMIN') {
+      throw new ForbiddenError('Co-admins cannot block other co-admins');
+    }
+
+    return this.orgRepo.updateMembershipStatus(targetUserId, organizationId, status);
+  }
+
+  async removeMember(
+    organizationId: string,
+    actor: AuthUser,
+    targetUserId: string,
+  ): Promise<void> {
+    const actorRole = await this.assertOrgManager(organizationId, actor);
+    const target = await this.orgRepo.findMembership(targetUserId, organizationId);
+    if (!target) {
+      throw new NotFoundError('Organization member not found', 'MEMBER_NOT_FOUND');
+    }
+
+    if (target.memberRole === 'OWNER') {
+      throw new ValidationError('Cannot remove the organization owner');
+    }
+
+    if (target.memberRole === 'CO_ADMIN' && actorRole === 'CO_ADMIN') {
+      throw new ForbiddenError('Co-admins cannot remove other co-admins');
+    }
+
+    await this.orgRepo.deleteMembership(targetUserId, organizationId);
   }
 }
