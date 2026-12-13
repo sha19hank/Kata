@@ -1,5 +1,6 @@
 import {
   CreateEventPayload,
+  EventBookingsResponse,
   EventItem,
   SearchEventsParams,
   UpdateEventPayload,
@@ -9,6 +10,15 @@ import { apiRequest } from './client';
 export async function listUpcomingEvents(): Promise<EventItem[]> {
   const data = await apiRequest<{ events: EventItem[] }>('/events');
   return data.events;
+}
+
+export async function listManagedEvents(): Promise<EventItem[]> {
+  const data = await apiRequest<{ events: EventItem[] }>('/events/managed');
+  return data.events;
+}
+
+export async function getEventBookings(id: string): Promise<EventBookingsResponse> {
+  return apiRequest<EventBookingsResponse>(`/events/${id}/bookings`);
 }
 
 export async function searchEvents(params: SearchEventsParams): Promise<EventItem[]> {

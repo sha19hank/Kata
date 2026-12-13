@@ -1,5 +1,6 @@
-import { Building2, Plus, UserPlus } from 'lucide-react';
+import { ArrowRight, Building2, Check, Copy, Plus, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   assignCoAdmin,
   createOrganization,
@@ -7,13 +8,16 @@ import {
   getMyOrganizations,
 } from '../api/organizations.api';
 import { Alert } from '../components/ui/Alert';
+import { useAuth } from '../context/AuthContext';
 import { OrganizationMembershipItem } from '../types/api';
 
 export function OrganizationsPage() {
+  const { refreshProfile } = useAuth();
   const [memberships, setMemberships] = useState<OrganizationMembershipItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const [followCode, setFollowCode] = useState('');
   const [department, setDepartment] = useState('');
@@ -49,7 +53,7 @@ export function OrganizationsPage() {
       await followOrganization(followCode, department);
       setFollowCode('');
       setDepartment('');
-      await loadOrgs();
+      await Promise.all([loadOrgs(), refreshProfile()]);
       setSuccess('Connected to organization successfully.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to follow organization');
@@ -63,14 +67,16 @@ export function OrganizationsPage() {
     try {
       const created = await createOrganization({
         name: orgName.trim(),
-        orgCode: orgCode.trim() || undefined,
+        orgCode: orgCode.trim().toUpperCase(),
         description: orgDesc.trim() || undefined,
       });
       setOrgName('');
       setOrgCode('');
       setOrgDesc('');
-      await loadOrgs();
-      setSuccess(`Created organization "${created.name}" (${created.orgCode}).`);
+      await Promise.all([loadOrgs(), refreshProfile()]);
+      setSuccess(
+        `Created organization "${created.name}" (${created.orgCode}). Your Admin Console is now active!`,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create organization');
     }
@@ -90,12 +96,24 @@ export function OrganizationsPage() {
     }
   };
 
+  const copyCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      setTimeout(() => setCopiedCode(null), 1500);
+    } catch {
+      // Ignore clipboard failure in unsupported contexts
+    }
+  };
+
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Organizations</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Connect with an organization using its unique ID to unlock organization-only events, or create your own organization.
+          Connect with an organization using its unique code, or create your own organization to
+          activate your Admin Console. Click any organization below to view its admins, members,
+          and events.
         </p>
       </div>
 
@@ -120,7 +138,7 @@ export function OrganizationsPage() {
               required
               placeholder="e.g. KIIT-TECH"
               value={followCode}
-              onChange={(e) => setFollowCode(e.target.value)}
+              onChange={(e) => setFollowCode(e.target.value.toUpperCase())}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase"
             />
           </div>
@@ -150,7 +168,7 @@ export function OrganizationsPage() {
         >
           <div className="flex items-center gap-2 font-bold text-slate-900">
             <Plus className="h-5 w-5 text-indigo-600" />
-            <h2>Create an Organization</h2>
+            <h2>Create an Organization (Unlocks Admin Console)</h2>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
@@ -160,6 +178,7 @@ export function OrganizationsPage() {
               <input
                 id="org-name"
                 required
+                minLength={2}
                 placeholder="e.g. Acme Tech Club"
                 value={orgName}
                 onChange={(e) => setOrgName(e.target.value)}
@@ -168,13 +187,17 @@ export function OrganizationsPage() {
             </div>
             <div>
               <label htmlFor="org-code" className="mb-1 block text-xs font-medium text-slate-700">
-                Custom Code (Optional)
+                Custom Code (Required)
               </label>
               <input
                 id="org-code"
+                required
+                minLength={3}
+                pattern="[A-Za-z0-9_-]+"
+                title="Letters, numbers, hyphens, and underscores only"
                 placeholder="ACME-CLUB"
                 value={orgCode}
-                onChange={(e) => setOrgCode(e.target.value)}
+                onChange={(e) => setOrgCode(e.target.value.toUpperCase())}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase"
               />
             </div>
@@ -206,27 +229,44 @@ export function OrganizationsPage() {
           <div className="h-32 animate-pulse rounded-2xl bg-slate-200" />
         ) : memberships.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
-            You have not joined or created any organizations yet. Try connecting to <span className="font-mono font-semibold">KIIT-TECH</span>.
+            You have not joined or created any organizations yet. Try connecting to{' '}
+            <span className="font-mono font-semibold">KIIT-TECH</span>.
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {memberships.map((m) => (
               <div
                 key={m.id}
-                className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-200 hover:shadow-md"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-semibold text-indigo-700">
+                    <button
+                      type="button"
+                      onClick={() => void copyCode(m.organization.orgCode)}
+                      title="Copy organization code"
+                      className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                    >
                       {m.organization.orgCode}
-                    </span>
+                      {copiedCode === m.organization.orgCode ? (
+                        <Check className="h-3 w-3 text-emerald-600" />
+                      ) : (
+                        <Copy className="h-3 w-3" />
+                      )}
+                    </button>
                     <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
                       {m.memberRole}
                     </span>
                   </div>
-                  <h3 className="mt-1 text-lg font-bold text-slate-900">
-                    {m.organization.name}
-                  </h3>
+
+                  <Link
+                    to={`/organizations/${m.organization.orgCode}`}
+                    className="mt-2 flex items-center justify-between text-lg font-bold text-slate-900 hover:text-indigo-600"
+                  >
+                    <span>{m.organization.name}</span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
+                  </Link>
+
                   {m.organization.description && (
                     <p className="mt-1 text-sm text-slate-600">{m.organization.description}</p>
                   )}

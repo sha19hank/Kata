@@ -19,6 +19,16 @@ export function setTokenGetter(fn: () => string | null): void {
   tokenGetter = fn;
 }
 
+export function resolveAssetUrl(url?: string | null): string | null {
+  if (!url) return null;
+  if (/^https?:\/\//i.test(url)) return url;
+  if (API_BASE_URL.startsWith('http')) {
+    const origin = API_BASE_URL.replace(/\/api\/?$/, '');
+    return `${origin}${url.startsWith('/') ? '' : '/'}${url}`;
+  }
+  return url;
+}
+
 interface Envelope<T> {
   success: boolean;
   data?: T;
@@ -54,4 +64,32 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   }
 
   return payload.data as T;
+}
+
+export async function uploadImage(endpoint: '/uploads/banner' | '/uploads/avatar', file: File): Promise<string> {
+  const token = tokenGetter();
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const headers = new Headers();
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    method: 'POST',
+    headers,
+    body: formData,
+  });
+
+  const payload = (await response.json().catch(() => ({}))) as Envelope<{ url: string }>;
+  if (!response.ok || !payload.success || !payload.data) {
+    throw new ApiClientError(
+      response.status,
+      payload.error?.code || 'UPLOAD_FAILED',
+      payload.error?.message || 'Image upload failed',
+    );
+  }
+
+  return payload.data.url;
 }

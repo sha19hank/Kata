@@ -1,15 +1,28 @@
-import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { loginUser, registerUser } from '../api/auth.api';
 import { setTokenGetter } from '../api/client';
-import { AuthUser } from '../types/api';
+import { getMyProfile } from '../api/users.api';
+import { AuthUser, UserActivityStats, UserProfile } from '../types/api';
 
 interface AuthContextValue {
   user: AuthUser | null;
+  profile: UserProfile | null;
+  stats: UserActivityStats | null;
   token: string | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  canAccessAdmin: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
+  refreshProfile: () => Promise<void>;
   logout: () => void;
 }
 
@@ -30,8 +43,39 @@ function loadStoredUser(): AuthUser | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
   const [user, setUser] = useState<AuthUser | null>(() => loadStoredUser());
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [stats, setStats] = useState<UserActivityStats | null>(null);
 
   setTokenGetter(() => token);
+
+  const refreshProfile = useCallback(async () => {
+    if (!token) {
+      setProfile(null);
+      setStats(null);
+      return;
+    }
+    try {
+      const data = await getMyProfile();
+      setProfile(data.profile);
+      setStats(data.stats);
+      const nextUser: AuthUser = {
+        id: data.profile.id,
+        name: data.profile.name,
+        email: data.profile.email,
+        role: data.profile.role,
+      };
+      localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
+      setUser(nextUser);
+    } catch {
+      // Keep existing user session if transient fetch fails
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (token && user) {
+      void refreshProfile();
+    }
+  }, [token, refreshProfile]);
 
   const persistSession = useCallback((nextUser: AuthUser, nextToken: string) => {
     localStorage.setItem(TOKEN_KEY, nextToken);
@@ -61,19 +105,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem(USER_KEY);
     setToken(null);
     setUser(null);
+    setProfile(null);
+    setStats(null);
   }, []);
+
+  const isAdmin = user?.role === 'ADMIN';
+  const canAccessAdmin = isAdmin || (stats?.manageableOrganizationsCount ?? 0) > 0;
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
+      profile,
+      stats,
       token,
       isAuthenticated: Boolean(token && user),
-      isAdmin: user?.role === 'ADMIN',
+      isAdmin,
+      canAccessAdmin,
       login,
       register,
+      refreshProfile,
       logout,
     }),
-    [user, token, login, register, logout],
+    [user, profile, stats, token, isAdmin, canAccessAdmin, login, register, refreshProfile, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

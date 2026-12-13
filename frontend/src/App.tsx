@@ -6,8 +6,11 @@ import { AdminEventsPage } from './pages/AdminEventsPage';
 import { AuthPage } from './pages/AuthPage';
 import { EventDetailPage } from './pages/EventDetailPage';
 import { EventsPage } from './pages/EventsPage';
+import { LandingPage } from './pages/LandingPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
+import { OrganizationDetailPage } from './pages/OrganizationDetailPage';
 import { OrganizationsPage } from './pages/OrganizationsPage';
+import { ProfilePage } from './pages/ProfilePage';
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
@@ -15,9 +18,9 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 }
 
 function AdminRoute({ children }: { children: ReactNode }) {
-  const { isAuthenticated, isAdmin } = useAuth();
+  const { isAuthenticated, canAccessAdmin } = useAuth();
   if (!isAuthenticated) return <Navigate to="/auth" replace />;
-  if (!isAdmin) return <Navigate to="/" replace />;
+  if (!canAccessAdmin) return <Navigate to="/" replace />;
   return <>{children}</>;
 }
 
@@ -32,14 +35,7 @@ function AppRoutes() {
           path="/auth"
           element={isAuthenticated ? <Navigate to="/" replace /> : <AuthPage />}
         />
-        <Route
-          path="/"
-          element={
-            <ProtectedRoute>
-              <EventsPage />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/" element={isAuthenticated ? <EventsPage /> : <LandingPage />} />
         <Route
           path="/events/:id"
           element={
@@ -61,6 +57,22 @@ function AppRoutes() {
           element={
             <ProtectedRoute>
               <OrganizationsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/organizations/:orgCode"
+          element={
+            <ProtectedRoute>
+              <OrganizationDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <ProfilePage />
             </ProtectedRoute>
           }
         />

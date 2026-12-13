@@ -1,4 +1,8 @@
-import { OrganizationItem, OrganizationMembershipItem } from '../types/api';
+import {
+  OrganizationDetailsResponse,
+  OrganizationItem,
+  OrganizationMembershipItem,
+} from '../types/api';
 import { apiRequest } from './client';
 
 export async function getMyOrganizations(): Promise<OrganizationMembershipItem[]> {
@@ -6,9 +10,15 @@ export async function getMyOrganizations(): Promise<OrganizationMembershipItem[]
   return data.memberships;
 }
 
+export async function getOrganizationDetails(orgCode: string): Promise<OrganizationDetailsResponse> {
+  return apiRequest<OrganizationDetailsResponse>(
+    `/organizations/${encodeURIComponent(orgCode.trim())}/details`,
+  );
+}
+
 export async function createOrganization(input: {
   name: string;
-  orgCode?: string;
+  orgCode: string;
   description?: string;
 }): Promise<OrganizationItem> {
   const data = await apiRequest<{ organization: OrganizationItem }>('/organizations', {

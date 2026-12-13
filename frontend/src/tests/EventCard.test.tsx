@@ -62,4 +62,33 @@ describe('EventCard', () => {
     const btn = screen.getByRole('button', { name: /started/i });
     expect(btn).toBeDisabled();
   });
+
+  it('disables Book button outside bookingOpenAt/bookingCloseAt window and renders banner', () => {
+    const futureOpen = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const { rerender } = render(
+      <MemoryRouter>
+        <EventCard
+          event={makeEvent({
+            bookingOpenAt: futureOpen,
+            bannerUrl: '/uploads/banners/sample.png',
+          })}
+          onBook={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('img', { name: /robotics expo/i })).toHaveAttribute(
+      'src',
+      '/uploads/banners/sample.png',
+    );
+    expect(screen.getByRole('button', { name: /opens soon/i })).toBeDisabled();
+
+    const pastClose = new Date(Date.now() - 60 * 1000).toISOString();
+    rerender(
+      <MemoryRouter>
+        <EventCard event={makeEvent({ bookingCloseAt: pastClose })} onBook={vi.fn()} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('button', { name: /booking closed/i })).toBeDisabled();
+  });
 });
