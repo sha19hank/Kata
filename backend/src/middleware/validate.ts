@@ -19,7 +19,7 @@ export function validateBody(schema: ZodSchema) {
 }
 
 export function validateQuery(schema: ZodSchema) {
-  return (req: Request, _res: Response, next: NextFunction): void => {
+  return (req: Request, res: Response, next: NextFunction): void => {
     const parsed = schema.safeParse(req.query);
     if (!parsed.success) {
       const details = parsed.error.issues.map((issue) => ({

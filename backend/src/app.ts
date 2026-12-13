@@ -3,6 +3,7 @@ import express, { Express } from 'express';
 import helmet from 'helmet';
 import { env } from './config/env';
 import { errorHandler } from './middleware/errorHandler';
+import { authRouter } from './routes/auth.routes';
 import { sendSuccess } from './utils/response';
 
 export function createApp(): Express {
@@ -20,6 +21,8 @@ export function createApp(): Express {
   app.get('/api/health', (_req, res) => {
     sendSuccess(res, { status: 'ok', timestamp: new Date().toISOString() });
   });
+
+  app.use('/api/auth', authRouter);
 
   app.use((_req, res) => {
     res.status(404).json({
