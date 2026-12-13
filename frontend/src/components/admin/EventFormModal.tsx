@@ -258,7 +258,7 @@ export function EventFormModal({
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
             <p className="mb-2 text-xs font-semibold text-slate-700">
-              Booking Window (Optional — leave blank to keep booking open until event start)
+              Booking Window (Optional: leave blank to keep booking open until event start)
             </p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>

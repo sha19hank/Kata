@@ -62,7 +62,7 @@ export function EventFilters({ onSearch, onReset }: EventFiltersProps) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+      className="space-y-4 rounded-2xl border border-indigo-200/70 bg-indigo-50/60 p-5 shadow-xs sm:p-6"
     >
       {/* Quick category filter pills */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -107,7 +107,7 @@ export function EventFilters({ onSearch, onReset }: EventFiltersProps) {
             placeholder="e.g. Robotics"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
           />
         </div>
 
@@ -121,7 +121,7 @@ export function EventFilters({ onSearch, onReset }: EventFiltersProps) {
             placeholder="e.g. Auditorium"
             value={venue}
             onChange={(e) => setVenue(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
           />
         </div>
 
@@ -136,7 +136,7 @@ export function EventFilters({ onSearch, onReset }: EventFiltersProps) {
             placeholder="Any or custom category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
           />
           <datalist id="category-suggestions">
             <option value="conference" />
@@ -158,7 +158,7 @@ export function EventFilters({ onSearch, onReset }: EventFiltersProps) {
               placeholder="0"
               value={minPrice}
               onChange={(e) => setMinPrice(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
             />
           </div>
           <div>
@@ -172,7 +172,7 @@ export function EventFilters({ onSearch, onReset }: EventFiltersProps) {
               placeholder="1000"
               value={maxPrice}
               onChange={(e) => setMaxPrice(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
             />
           </div>
         </div>
@@ -186,7 +186,7 @@ export function EventFilters({ onSearch, onReset }: EventFiltersProps) {
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
           />
         </div>
 
@@ -199,7 +199,7 @@ export function EventFilters({ onSearch, onReset }: EventFiltersProps) {
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
           />
         </div>
 
@@ -214,7 +214,7 @@ export function EventFilters({ onSearch, onReset }: EventFiltersProps) {
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
           >
             <RotateCcw className="h-4 w-4" />
             Reset

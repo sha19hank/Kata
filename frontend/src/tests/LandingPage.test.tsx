@@ -33,7 +33,7 @@ describe('LandingPage', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /organizations & admins/i }));
     expect(
-      screen.getByText(/create an organization once—unlock your full admin console/i),
+      screen.getByText(/create an organization once, and unlock your full admin console/i),
     ).toBeInTheDocument();
   });
 });

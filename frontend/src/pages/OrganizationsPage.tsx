@@ -107,9 +107,11 @@ export function OrganizationsPage() {
   };
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+    <main className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Organizations</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          Organizations
+        </h1>
         <p className="mt-1 text-sm text-slate-600">
           Connect with an organization using its unique code, or create your own organization to
           activate your Admin Console. Click any organization below to view its admins, members,
@@ -123,7 +125,7 @@ export function OrganizationsPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <form
           onSubmit={handleFollow}
-          className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+          className="space-y-4 rounded-2xl border border-indigo-200/75 bg-indigo-50/70 p-6 shadow-xs"
         >
           <div className="flex items-center gap-2 font-bold text-slate-900">
             <Building2 className="h-5 w-5 text-indigo-600" />
@@ -139,7 +141,7 @@ export function OrganizationsPage() {
               placeholder="e.g. KIIT-TECH"
               value={followCode}
               onChange={(e) => setFollowCode(e.target.value.toUpperCase())}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm uppercase"
             />
           </div>
           <div>
@@ -151,7 +153,7 @@ export function OrganizationsPage() {
               placeholder="e.g. Engineering, Robotics, HR"
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
             />
           </div>
           <button
@@ -164,10 +166,10 @@ export function OrganizationsPage() {
 
         <form
           onSubmit={handleCreateOrg}
-          className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+          className="space-y-4 rounded-2xl border border-emerald-200/75 bg-emerald-50/60 p-6 shadow-xs"
         >
           <div className="flex items-center gap-2 font-bold text-slate-900">
-            <Plus className="h-5 w-5 text-indigo-600" />
+            <Plus className="h-5 w-5 text-emerald-700" />
             <h2>Create an Organization (Unlocks Admin Console)</h2>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -182,7 +184,7 @@ export function OrganizationsPage() {
                 placeholder="e.g. Acme Tech Club"
                 value={orgName}
                 onChange={(e) => setOrgName(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -198,7 +200,7 @@ export function OrganizationsPage() {
                 placeholder="ACME-CLUB"
                 value={orgCode}
                 onChange={(e) => setOrgCode(e.target.value.toUpperCase())}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm uppercase"
               />
             </div>
           </div>
@@ -211,7 +213,7 @@ export function OrganizationsPage() {
               placeholder="Short summary of your organization"
               value={orgDesc}
               onChange={(e) => setOrgDesc(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
             />
           </div>
           <button

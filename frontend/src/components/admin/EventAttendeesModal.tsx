@@ -28,7 +28,7 @@ export function EventAttendeesModal({ event, onClose }: EventAttendeesModalProps
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
             <p className="font-mono text-xs text-indigo-600">{event.eventCode}</p>
-            <h2 className="text-xl font-bold text-slate-900">{event.name} — Bookings</h2>
+            <h2 className="text-xl font-bold text-slate-900">{event.name} ~ Bookings</h2>
             <p className="text-xs text-slate-500">
               {event.venue} • {new Date(event.dateTime).toLocaleString()}
             </p>

@@ -109,12 +109,15 @@ export function AdminEventsPage() {
   };
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+    <main className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-indigo-200/70 bg-indigo-50/70 p-6 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Admin Event Console</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Admin Event Console
+          </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Create, edit, delete events, add seats, and click any event to inspect who booked tickets.
+            Create, edit, delete events, add seats, and click any event to inspect who booked
+            tickets.
           </p>
         </div>
         <div className="flex items-center gap-2">

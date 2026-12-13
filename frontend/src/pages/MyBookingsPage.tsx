@@ -47,7 +47,7 @@ export function MyBookingsPage() {
   };
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+    <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
@@ -149,7 +149,13 @@ export function MyBookingsPage() {
                 </div>
 
                 {/* Ticket Stub Right Panel */}
-                <div className="flex flex-row items-center justify-between gap-4 border-t border-dashed border-slate-200 bg-slate-50/70 p-5 md:w-64 md:flex-col md:items-end md:justify-center md:border-l md:border-t-0">
+                <div
+                  className={`flex flex-row items-center justify-between gap-4 border-t border-dashed p-5 md:w-64 md:flex-col md:items-end md:justify-center md:border-l md:border-t-0 ${
+                    booking.status === 'confirmed'
+                      ? 'border-indigo-200 bg-indigo-50/75'
+                      : 'border-slate-200 bg-slate-100/80'
+                  }`}
+                >
                   <div className="md:text-right">
                     <p className="text-xs text-slate-500">
                       {booking.tickets} × ₹{booking.unitPrice.toFixed(2)}

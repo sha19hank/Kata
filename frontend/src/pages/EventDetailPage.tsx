@@ -100,7 +100,7 @@ export function EventDetailPage() {
               <Calendar className="h-4 w-4 text-indigo-500" />
               <dd>
                 {new Date(event.dateTime).toLocaleString()}
-                {event.endDateTime ? ` — ${new Date(event.endDateTime).toLocaleString()}` : ''}
+                {event.endDateTime ? ` ~ ${new Date(event.endDateTime).toLocaleString()}` : ''}
               </dd>
             </div>
             <div className="flex items-center gap-2 text-slate-700">

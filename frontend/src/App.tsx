@@ -28,7 +28,7 @@ function AppRoutes() {
   const { isAuthenticated } = useAuth();
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#eef2f8]">
       <Navbar />
       <Routes>
         <Route path="/" element={<LandingPage />} />
