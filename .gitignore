@@ -21,6 +21,8 @@ coverage/
 *.log
 .DS_Store
 Thumbs.db
+backend/uploads/
+*.tsbuildinfo
 
 # Reference assessment materials (kept locally, excluded from submission repo)
 *.pdf

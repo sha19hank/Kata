@@ -397,4 +397,97 @@ describe('Bookings & Cancellation API (/api/events/:id/book, /api/bookings)', ()
       .set('Authorization', `Bearer ${adminToken}`);
     expect(okDel.status).toBe(200);
   });
+
+  it('enforces bookingOpenAt and bookingCloseAt windows and exposes admin event bookings', async () => {
+    const now = Date.now();
+    const futureWindowEvent = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        eventCode: 'WIN-FUTURE',
+        name: 'Future Window Event',
+        venue: 'Hall W',
+        category: 'Robotics Hackathon',
+        dateTime: new Date(now + 10 * 24 * 60 * 60 * 1000).toISOString(),
+        bookingOpenAt: new Date(now + 2 * 24 * 60 * 60 * 1000).toISOString(),
+        bookingCloseAt: new Date(now + 5 * 24 * 60 * 60 * 1000).toISOString(),
+        ticketPrice: 100,
+        seatsAvailable: 50,
+      });
+    expect(futureWindowEvent.status).toBe(201);
+    expect(futureWindowEvent.body.data.event.category).toBe('robotics hackathon');
+
+    const tooEarly = await request(app)
+      .post(`/api/events/${futureWindowEvent.body.data.event.id}/book`)
+      .set('Authorization', `Bearer ${user1Token}`)
+      .send({ tickets: 1 });
+    expect(tooEarly.status).toBe(400);
+    expect(tooEarly.body.error.code).toBe('BOOKING_NOT_OPEN_YET');
+
+    const closedWindowEvent = await getPrisma().event.create({
+      data: {
+        eventCode: 'WIN-CLOSED',
+        name: 'Closed Window Event',
+        venue: 'Hall W2',
+        category: 'conference',
+        dateTime: futureDate(5),
+        bookingOpenAt: pastDate(48),
+        bookingCloseAt: pastDate(1),
+        ticketPrice: 100,
+        seatsAvailable: 50,
+        createdById: adminId,
+      },
+    });
+
+    const tooLate = await request(app)
+      .post(`/api/events/${closedWindowEvent.id}/book`)
+      .set('Authorization', `Bearer ${user1Token}`)
+      .send({ tickets: 1 });
+    expect(tooLate.status).toBe(400);
+    expect(tooLate.body.error.code).toBe('BOOKING_CLOSED');
+
+    const liveEvent = await getPrisma().event.create({
+      data: {
+        eventCode: 'WIN-LIVE',
+        name: 'Live Window Event',
+        venue: 'Hall W3',
+        category: 'conference',
+        dateTime: futureDate(5),
+        bookingOpenAt: pastDate(2),
+        bookingCloseAt: futureDate(2),
+        ticketPrice: 250,
+        seatsAvailable: 20,
+        createdById: adminId,
+      },
+    });
+
+    const okBook = await request(app)
+      .post(`/api/events/${liveEvent.id}/book`)
+      .set('Authorization', `Bearer ${user1Token}`)
+      .send({ tickets: 3 });
+    expect(okBook.status).toBe(201);
+
+    // Non-admin cannot inspect event bookings
+    const userInspect = await request(app)
+      .get(`/api/events/${liveEvent.id}/bookings`)
+      .set('Authorization', `Bearer ${user1Token}`);
+    expect(userInspect.status).toBe(403);
+
+    // Admin sees summary and attendee details
+    const adminInspect = await request(app)
+      .get(`/api/events/${liveEvent.id}/bookings`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(adminInspect.status).toBe(200);
+    expect(adminInspect.body.data.summary).toMatchObject({
+      confirmedBookings: 1,
+      totalTicketsBooked: 3,
+      totalRevenue: 750,
+      seatsAvailable: 17,
+    });
+    expect(adminInspect.body.data.bookings).toHaveLength(1);
+    expect(adminInspect.body.data.bookings[0].user).toMatchObject({
+      name: 'User One',
+      email: 'user1@example.com',
+    });
+  });
 });

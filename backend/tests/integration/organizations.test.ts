@@ -59,7 +59,13 @@ describe('Organizations & Delegated Scope Extension (/api/organizations)', () =>
     await teardownTestDatabase();
   });
 
-  it('creates an organization with unique orgCode and assigns creator as OWNER', async () => {
+  it('requires mandatory orgCode, creates an organization, and assigns creator as OWNER', async () => {
+    const missingCode = await request(app)
+      .post('/api/organizations')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ name: 'Missing Code Org' });
+    expect(missingCode.status).toBe(400);
+
     const res = await request(app)
       .post('/api/organizations')
       .set('Authorization', `Bearer ${ownerToken}`)
@@ -195,5 +201,28 @@ describe('Organizations & Delegated Scope Extension (/api/organizations)', () =>
       .set('Authorization', `Bearer ${attendeeToken}`)
       .send({ tickets: 1 });
     expect(attendeeBook.status).toBe(201);
+
+    // Organization details: outsider blocked (403), follower sees admins/count/events, owner sees member list
+    const outsiderDetails = await request(app)
+      .get('/api/organizations/ALPHA-1/details')
+      .set('Authorization', `Bearer ${outsiderToken}`);
+    expect(outsiderDetails.status).toBe(403);
+
+    const followerDetails = await request(app)
+      .get('/api/organizations/ALPHA-1/details')
+      .set('Authorization', `Bearer ${attendeeToken}`);
+    expect(followerDetails.status).toBe(200);
+    expect(followerDetails.body.data.memberCount).toBe(3);
+    expect(followerDetails.body.data.admins.length).toBe(2);
+    expect(followerDetails.body.data.events.some((e: { id: string }) => e.id === alphaEventId)).toBe(
+      true,
+    );
+    expect(followerDetails.body.data.members).toBeUndefined();
+
+    const ownerDetails = await request(app)
+      .get('/api/organizations/ALPHA-1/details')
+      .set('Authorization', `Bearer ${ownerToken}`);
+    expect(ownerDetails.status).toBe(200);
+    expect(ownerDetails.body.data.members).toHaveLength(3);
   });
 });

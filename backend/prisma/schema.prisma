@@ -13,6 +13,11 @@ model User {
   email        String    @unique
   passwordHash String    @map("password_hash")
   role         String    @default("USER")
+  avatarUrl    String?   @map("avatar_url")
+  bio          String?
+  phone        String?
+  affiliation  String?
+  department   String?
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
@@ -68,6 +73,8 @@ model Event {
   description    String?
   bannerUrl      String?   @map("banner_url")
   endDateTime    DateTime? @map("end_date_time")
+  bookingOpenAt  DateTime? @map("booking_open_at")
+  bookingCloseAt DateTime? @map("booking_close_at")
   visibility     String    @default("PUBLIC")
   organizationId String?   @map("organization_id")
   createdById    String    @map("created_by_id")
