@@ -1,6 +1,8 @@
 import { Event, Prisma } from '@prisma/client';
 import { EventRepository } from '../repositories/event.repository';
-import { ConflictError, NotFoundError } from '../utils/errors';
+import { OrganizationRepository } from '../repositories/organization.repository';
+import { AuthUser } from '../types/express';
+import { ConflictError, ForbiddenError, NotFoundError } from '../utils/errors';
 import {
   AddSeatsInput,
   CreateEventInput,
@@ -9,7 +11,10 @@ import {
 } from '../validators/event.validator';
 
 export class EventService {
-  constructor(private readonly eventRepo = new EventRepository()) {}
+  constructor(
+    private readonly eventRepo = new EventRepository(),
+    private readonly orgRepo = new OrganizationRepository(),
+  ) {}
 
   private isUniqueConstraintError(err: unknown): boolean {
     return (
@@ -17,7 +22,50 @@ export class EventService {
     );
   }
 
-  async createEvent(input: CreateEventInput, adminUserId: string): Promise<Event> {
+  private async assertCanManageEvent(
+    actor: AuthUser,
+    organizationId?: string | null,
+  ): Promise<void> {
+    if (actor.role === 'ADMIN') {
+      return;
+    }
+
+    if (!organizationId) {
+      throw new ForbiddenError('Insufficient permissions for this operation');
+    }
+
+    const membership = await this.orgRepo.findMembership(actor.id, organizationId);
+    if (
+      !membership ||
+      (membership.memberRole !== 'OWNER' && membership.memberRole !== 'CO_ADMIN')
+    ) {
+      throw new ForbiddenError('Insufficient permissions for this organization');
+    }
+  }
+
+  private async filterVisibleEvents(events: Event[], actor: AuthUser): Promise<Event[]> {
+    if (actor.role === 'ADMIN') {
+      return events;
+    }
+
+    const orgIds = new Set(await this.orgRepo.findUserOrganizationIds(actor.id));
+    return events.filter(
+      (event) =>
+        event.visibility !== 'ORG_ONLY' ||
+        (event.organizationId ? orgIds.has(event.organizationId) : false),
+    );
+  }
+
+  async createEvent(input: CreateEventInput, actor: AuthUser): Promise<Event> {
+    await this.assertCanManageEvent(actor, input.organizationId);
+
+    if (input.organizationId) {
+      const org = await this.orgRepo.findById(input.organizationId);
+      if (!org) {
+        throw new NotFoundError('Organization not found', 'ORGANIZATION_NOT_FOUND');
+      }
+    }
+
     const existing = await this.eventRepo.findByEventCode(input.eventCode);
     if (existing) {
       throw new ConflictError(
@@ -38,7 +86,9 @@ export class EventService {
         description: input.description || null,
         bannerUrl: input.bannerUrl ? input.bannerUrl : null,
         endDateTime: input.endDateTime ? new Date(input.endDateTime) : null,
-        createdById: adminUserId,
+        visibility: input.visibility || 'PUBLIC',
+        organizationId: input.organizationId || null,
+        createdById: actor.id,
       });
     } catch (err) {
       if (this.isUniqueConstraintError(err)) {
@@ -51,26 +101,54 @@ export class EventService {
     }
   }
 
-  async listUpcomingEvents(now = new Date()): Promise<Event[]> {
-    return this.eventRepo.findUpcoming(now);
+  async listUpcomingEvents(actor: AuthUser, now = new Date()): Promise<Event[]> {
+    const events = await this.eventRepo.findUpcoming(now);
+    return this.filterVisibleEvents(events, actor);
   }
 
-  async getEventById(id: string): Promise<Event> {
+  async getEventById(id: string, actor: AuthUser): Promise<Event> {
     const event = await this.eventRepo.findById(id);
     if (!event) {
       throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
     }
+
+    if (event.visibility === 'ORG_ONLY' && actor.role !== 'ADMIN') {
+      const membership = event.organizationId
+        ? await this.orgRepo.findMembership(actor.id, event.organizationId)
+        : null;
+      if (!membership) {
+        throw new ForbiddenError(
+          'Organization membership is required to view this event',
+          'ORG_MEMBERSHIP_REQUIRED',
+        );
+      }
+    }
+
     return event;
   }
 
-  async searchEvents(query: SearchEventsQuery, now = new Date()): Promise<Event[]> {
-    return this.eventRepo.search(query, now);
+  async searchEvents(
+    query: SearchEventsQuery,
+    actor: AuthUser,
+    now = new Date(),
+  ): Promise<Event[]> {
+    const events = await this.eventRepo.search(query, now);
+    return this.filterVisibleEvents(events, actor);
   }
 
-  async updateEvent(id: string, input: UpdateEventInput): Promise<Event> {
+  async updateEvent(
+    id: string,
+    input: UpdateEventInput,
+    actor: AuthUser,
+  ): Promise<Event> {
     const existing = await this.eventRepo.findById(id);
     if (!existing) {
       throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
+    }
+
+    await this.assertCanManageEvent(actor, existing.organizationId);
+    if (input.organizationId && input.organizationId !== existing.organizationId) {
+      await this.assertCanManageEvent(actor, input.organizationId);
     }
 
     if (input.eventCode && input.eventCode !== existing.eventCode) {
@@ -100,6 +178,12 @@ export class EventService {
       ...(input.endDateTime !== undefined
         ? { endDateTime: input.endDateTime ? new Date(input.endDateTime) : null }
         : {}),
+      ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
+      ...(input.organizationId !== undefined
+        ? input.organizationId
+          ? { organization: { connect: { id: input.organizationId } } }
+          : { organization: { disconnect: true } }
+        : {}),
     };
 
     try {
@@ -115,20 +199,23 @@ export class EventService {
     }
   }
 
-  async addSeats(id: string, input: AddSeatsInput): Promise<Event> {
+  async addSeats(id: string, input: AddSeatsInput, actor: AuthUser): Promise<Event> {
     const existing = await this.eventRepo.findById(id);
     if (!existing) {
       throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
     }
 
+    await this.assertCanManageEvent(actor, existing.organizationId);
     return this.eventRepo.addSeats(id, input.seats);
   }
 
-  async deleteEvent(id: string): Promise<void> {
+  async deleteEvent(id: string, actor: AuthUser): Promise<void> {
     const existing = await this.eventRepo.findById(id);
     if (!existing) {
       throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
     }
+
+    await this.assertCanManageEvent(actor, existing.organizationId);
 
     const confirmedCount = await this.eventRepo.countConfirmedBookings(id);
     if (confirmedCount > 0) {

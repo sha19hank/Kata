@@ -173,3 +173,33 @@ Protected endpoints require:
 - **Behavior:** Atomic transaction checking ownership, `status === "confirmed"`, and `event.dateTime > now`; sets `status = "cancelled"`, `cancelledAt = now`, and restores `tickets` to `event.seatsAvailable`.
 - **Response `200`:** `{ "success": true, "data": { "booking": Booking } }`
 - **Errors:** `400 EVENT_ALREADY_STARTED`, `401`, `403 NOT_BOOKING_OWNER`, `404 BOOKING_NOT_FOUND`, `409 ALREADY_CANCELLED`
+
+
+---
+
+## 5. Organization Extension Endpoints (Protected)
+
+### `POST /api/organizations`
+- **Auth:** `USER` or `ADMIN`
+- **Body:** `{ "name": "KIIT Robotics Society", "orgCode": "KIIT-ROBO", "description": "..." }` (`orgCode` optional — auto-generated if omitted)
+- **Response `201`:** `{ "success": true, "data": { "organization": Organization } }`
+- **Errors:** `400 VALIDATION_ERROR`, `409 DUPLICATE_ORG_CODE`
+
+### `GET /api/organizations/me`
+- **Auth:** `USER` or `ADMIN`
+- **Response `200`:** `{ "success": true, "data": { "memberships": [MembershipWithOrg] } }`
+
+### `GET /api/organizations/:orgCode`
+- **Auth:** `USER` or `ADMIN`
+- **Response `200`:** `{ "success": true, "data": { "organization": Organization } }`
+
+### `POST /api/organizations/:orgCode/follow`
+- **Auth:** `USER` or `ADMIN`
+- **Body:** `{ "department": "Robotics" }` (optional)
+- **Response `200`:** `{ "success": true, "data": { "membership": OrganizationMembership } }`
+
+### `POST /api/organizations/:id/co-admins`
+- **Auth:** `OWNER` of organization or platform `ADMIN`
+- **Body:** `{ "email": "coadmin@example.com" }`
+- **Response `200`:** `{ "success": true, "data": { "membership": OrganizationMembership } }`
+- **Errors:** `403 FORBIDDEN`, `404 ORGANIZATION_NOT_FOUND` / `USER_NOT_FOUND`

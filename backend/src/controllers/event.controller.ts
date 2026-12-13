@@ -11,7 +11,7 @@ export async function createEventHandler(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const event = await eventService.createEvent(req.body, req.user!.id);
+    const event = await eventService.createEvent(req.body, req.user!);
     sendSuccess(res, { event }, 201);
   } catch (err) {
     next(err);
@@ -19,12 +19,12 @@ export async function createEventHandler(
 }
 
 export async function listUpcomingEventsHandler(
-  _req: Request,
+  req: Request,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
-    const events = await eventService.listUpcomingEvents();
+    const events = await eventService.listUpcomingEvents(req.user!);
     sendSuccess(res, { events }, 200);
   } catch (err) {
     next(err);
@@ -32,13 +32,13 @@ export async function listUpcomingEventsHandler(
 }
 
 export async function searchEventsHandler(
-  _req: Request,
+  req: Request,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
     const query = (res.locals.validatedQuery || {}) as SearchEventsQuery;
-    const events = await eventService.searchEvents(query);
+    const events = await eventService.searchEvents(query, req.user!);
     sendSuccess(res, { events }, 200);
   } catch (err) {
     next(err);
@@ -51,7 +51,7 @@ export async function getEventByIdHandler(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const event = await eventService.getEventById(String(req.params.id));
+    const event = await eventService.getEventById(String(req.params.id), req.user!);
     sendSuccess(res, { event }, 200);
   } catch (err) {
     next(err);
@@ -64,7 +64,7 @@ export async function updateEventHandler(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const event = await eventService.updateEvent(String(req.params.id), req.body);
+    const event = await eventService.updateEvent(String(req.params.id), req.body, req.user!);
     sendSuccess(res, { event }, 200);
   } catch (err) {
     next(err);
@@ -77,7 +77,7 @@ export async function addSeatsHandler(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const event = await eventService.addSeats(String(req.params.id), req.body);
+    const event = await eventService.addSeats(String(req.params.id), req.body, req.user!);
     sendSuccess(res, { event }, 200);
   } catch (err) {
     next(err);
@@ -90,7 +90,7 @@ export async function deleteEventHandler(
   next: NextFunction,
 ): Promise<void> {
   try {
-    await eventService.deleteEvent(String(req.params.id));
+    await eventService.deleteEvent(String(req.params.id), req.user!);
     sendSuccess(res, { message: 'Event deleted' }, 200);
   } catch (err) {
     next(err);

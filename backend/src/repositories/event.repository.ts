@@ -13,6 +13,8 @@ export interface CreateEventRecord {
   description?: string | null;
   bannerUrl?: string | null;
   endDateTime?: Date | null;
+  visibility?: string;
+  organizationId?: string | null;
   createdById: string;
 }
 

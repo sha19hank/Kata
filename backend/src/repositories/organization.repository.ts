@@ -1,0 +1,95 @@
+import { Organization, OrganizationMembership } from '@prisma/client';
+import { getPrisma } from '../config/prisma';
+
+export type MembershipWithOrg = OrganizationMembership & { organization: Organization };
+
+export class OrganizationRepository {
+  async findById(id: string): Promise<Organization | null> {
+    return getPrisma().organization.findUnique({ where: { id } });
+  }
+
+  async findByOrgCode(orgCode: string): Promise<Organization | null> {
+    return getPrisma().organization.findUnique({ where: { orgCode } });
+  }
+
+  async findMembership(
+    userId: string,
+    organizationId: string,
+  ): Promise<OrganizationMembership | null> {
+    return getPrisma().organizationMembership.findUnique({
+      where: {
+        userId_organizationId: { userId, organizationId },
+      },
+    });
+  }
+
+  async findUserMemberships(userId: string): Promise<MembershipWithOrg[]> {
+    return getPrisma().organizationMembership.findMany({
+      where: { userId },
+      include: { organization: true },
+      orderBy: { joinedAt: 'desc' },
+    });
+  }
+
+  async findUserOrganizationIds(userId: string): Promise<string[]> {
+    const rows = await getPrisma().organizationMembership.findMany({
+      where: { userId },
+      select: { organizationId: true },
+    });
+    return rows.map((r) => r.organizationId);
+  }
+
+  async createWithOwner(data: {
+    name: string;
+    orgCode: string;
+    description?: string | null;
+    ownerId: string;
+  }): Promise<Organization> {
+    return getPrisma().$transaction(async (tx) => {
+      const org = await tx.organization.create({
+        data: {
+          name: data.name,
+          orgCode: data.orgCode,
+          description: data.description || null,
+          ownerId: data.ownerId,
+        },
+      });
+
+      await tx.organizationMembership.create({
+        data: {
+          userId: data.ownerId,
+          organizationId: org.id,
+          memberRole: 'OWNER',
+        },
+      });
+
+      return org;
+    });
+  }
+
+  async upsertMembership(data: {
+    userId: string;
+    organizationId: string;
+    memberRole: 'OWNER' | 'CO_ADMIN' | 'FOLLOWER';
+    department?: string | null;
+  }): Promise<OrganizationMembership> {
+    return getPrisma().organizationMembership.upsert({
+      where: {
+        userId_organizationId: {
+          userId: data.userId,
+          organizationId: data.organizationId,
+        },
+      },
+      update: {
+        memberRole: data.memberRole,
+        ...(data.department !== undefined ? { department: data.department } : {}),
+      },
+      create: {
+        userId: data.userId,
+        organizationId: data.organizationId,
+        memberRole: data.memberRole,
+        department: data.department || null,
+      },
+    });
+  }
+}

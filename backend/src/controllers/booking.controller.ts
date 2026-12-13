@@ -14,6 +14,7 @@ export async function bookTicketsHandler(
       String(req.params.id),
       req.user!.id,
       req.body.tickets,
+      req.user!.role,
     );
     sendSuccess(res, { booking }, 201);
   } catch (err) {

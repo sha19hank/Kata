@@ -1,6 +1,8 @@
 import { Booking } from '@prisma/client';
 import { BookingRepository, BookingWithEvent } from '../repositories/booking.repository';
 import { EventRepository } from '../repositories/event.repository';
+import { OrganizationRepository } from '../repositories/organization.repository';
+import { UserRole } from '../types/express';
 import {
   ConflictError,
   ForbiddenError,
@@ -12,14 +14,33 @@ export class BookingService {
   constructor(
     private readonly bookingRepo = new BookingRepository(),
     private readonly eventRepo = new EventRepository(),
+    private readonly orgRepo = new OrganizationRepository(),
   ) {}
 
   async bookTickets(
     eventId: string,
     userId: string,
     tickets: number,
+    userRole: UserRole = 'USER',
     now = new Date(),
   ): Promise<Booking> {
+    const existingEvent = await this.eventRepo.findById(eventId);
+    if (!existingEvent) {
+      throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
+    }
+
+    if (existingEvent.visibility === 'ORG_ONLY' && userRole !== 'ADMIN') {
+      const membership = existingEvent.organizationId
+        ? await this.orgRepo.findMembership(userId, existingEvent.organizationId)
+        : null;
+      if (!membership) {
+        throw new ForbiddenError(
+          'Organization membership is required to book this event',
+          'ORG_MEMBERSHIP_REQUIRED',
+        );
+      }
+    }
+
     const booking = await this.bookingRepo.createBookingAtomically(
       userId,
       eventId,

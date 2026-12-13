@@ -9,7 +9,7 @@ import {
   searchEventsHandler,
   updateEventHandler,
 } from '../controllers/event.controller';
-import { authenticate, requireRole } from '../middleware/auth';
+import { authenticate } from '../middleware/auth';
 import { validateBody, validateQuery } from '../middleware/validate';
 import { bookTicketsSchema } from '../validators/booking.validator';
 import {
@@ -28,12 +28,8 @@ eventRouter.get('/search', validateQuery(searchEventsQuerySchema), searchEventsH
 eventRouter.get('/:id', getEventByIdHandler);
 eventRouter.post('/:id/book', validateBody(bookTicketsSchema), bookTicketsHandler);
 
-eventRouter.post('/', requireRole('ADMIN'), validateBody(createEventSchema), createEventHandler);
-eventRouter.put('/:id', requireRole('ADMIN'), validateBody(updateEventSchema), updateEventHandler);
-eventRouter.delete('/:id', requireRole('ADMIN'), deleteEventHandler);
-eventRouter.post(
-  '/:id/add-seats',
-  requireRole('ADMIN'),
-  validateBody(addSeatsSchema),
-  addSeatsHandler,
-);
+// Admin or organization-scoped OWNER/CO_ADMIN enforcement happens in EventService
+eventRouter.post('/', validateBody(createEventSchema), createEventHandler);
+eventRouter.put('/:id', validateBody(updateEventSchema), updateEventHandler);
+eventRouter.delete('/:id', deleteEventHandler);
+eventRouter.post('/:id/add-seats', validateBody(addSeatsSchema), addSeatsHandler);

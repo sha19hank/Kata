@@ -100,7 +100,30 @@ async function seed(): Promise<void> {
     });
   }
 
-  console.log('Seeded demo admin (admin@karyakram.dev / Admin@123), user (user@karyakram.dev / User@123), and 5 sample events.');
+  const org = await prisma.organization.upsert({
+    where: { orgCode: 'KIIT-TECH' },
+    update: {},
+    create: {
+      orgCode: 'KIIT-TECH',
+      name: 'KIIT Tech & Cultural Campus',
+      description: 'Official campus societies, auditorium talks, and annual festivals.',
+      ownerId: admin.id,
+    },
+  });
+
+  await prisma.organizationMembership.upsert({
+    where: {
+      userId_organizationId: { userId: admin.id, organizationId: org.id },
+    },
+    update: {},
+    create: {
+      userId: admin.id,
+      organizationId: org.id,
+      memberRole: 'OWNER',
+    },
+  });
+
+  console.log('Seeded demo admin (admin@karyakram.dev / Admin@123), user (user@karyakram.dev / User@123), org KIIT-TECH, and 5 sample events.');
 }
 
 seed()

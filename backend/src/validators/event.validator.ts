@@ -24,6 +24,8 @@ export const createEventSchema = z
     description: z.string().trim().max(2000).optional().nullable(),
     bannerUrl: z.string().trim().url('Banner URL must be valid').optional().nullable().or(z.literal('')),
     endDateTime: isoDateSchema.optional().nullable(),
+    organizationId: z.string().trim().min(1).optional().nullable(),
+    visibility: z.enum(['PUBLIC', 'ORG_ONLY']).optional(),
   })
   .refine(
     (data) => {
@@ -51,6 +53,8 @@ export const updateEventSchema = z
     description: z.string().trim().max(2000).optional().nullable(),
     bannerUrl: z.string().trim().url().optional().nullable().or(z.literal('')),
     endDateTime: isoDateSchema.optional().nullable(),
+    organizationId: z.string().trim().min(1).optional().nullable(),
+    visibility: z.enum(['PUBLIC', 'ORG_ONLY']).optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided for update',

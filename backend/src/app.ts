@@ -6,6 +6,7 @@ import { errorHandler } from './middleware/errorHandler';
 import { authRouter } from './routes/auth.routes';
 import { bookingRouter } from './routes/booking.routes';
 import { eventRouter } from './routes/event.routes';
+import { organizationRouter } from './routes/organization.routes';
 import { sendSuccess } from './utils/response';
 
 export function createApp(): Express {
@@ -27,6 +28,7 @@ export function createApp(): Express {
   app.use('/api/auth', authRouter);
   app.use('/api/events', eventRouter);
   app.use('/api/bookings', bookingRouter);
+  app.use('/api/organizations', organizationRouter);
 
   app.use((_req, res) => {
     res.status(404).json({
