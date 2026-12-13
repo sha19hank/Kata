@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { env } from './config/env';
 import { errorHandler } from './middleware/errorHandler';
 import { authRouter } from './routes/auth.routes';
+import { eventRouter } from './routes/event.routes';
 import { sendSuccess } from './utils/response';
 
 export function createApp(): Express {
@@ -23,6 +24,7 @@ export function createApp(): Express {
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/events', eventRouter);
 
   app.use((_req, res) => {
     res.status(404).json({
