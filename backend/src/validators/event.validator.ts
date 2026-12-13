@@ -4,6 +4,14 @@ const isoDateSchema = z.string().refine((val) => !Number.isNaN(Date.parse(val)),
   message: 'Invalid ISO date-time string',
 });
 
+const bannerPathOrUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (val) => val === '' || val.startsWith('/uploads/') || /^https?:\/\/.+/.test(val),
+    { message: 'Banner must be a valid http(s) URL or uploaded image path' },
+  );
+
 export const createEventSchema = z
   .object({
     eventCode: z.string().trim().min(1, 'Event code is required').max(50),
@@ -22,8 +30,10 @@ export const createEventSchema = z
       .int('Seats available must be a whole number')
       .min(0, 'Seats available cannot be negative'),
     description: z.string().trim().max(2000).optional().nullable(),
-    bannerUrl: z.string().trim().url('Banner URL must be valid').optional().nullable().or(z.literal('')),
+    bannerUrl: bannerPathOrUrlSchema.optional().nullable(),
     endDateTime: isoDateSchema.optional().nullable(),
+    bookingOpenAt: isoDateSchema.optional().nullable(),
+    bookingCloseAt: isoDateSchema.optional().nullable(),
     organizationId: z.string().trim().min(1).optional().nullable(),
     visibility: z.enum(['PUBLIC', 'ORG_ONLY']).optional(),
   })
@@ -33,6 +43,27 @@ export const createEventSchema = z
       return new Date(data.endDateTime).getTime() > new Date(data.dateTime).getTime();
     },
     { message: 'End date/time must be after start date/time', path: ['endDateTime'] },
+  )
+  .refine(
+    (data) => {
+      if (!data.bookingOpenAt || !data.bookingCloseAt) return true;
+      return new Date(data.bookingCloseAt).getTime() > new Date(data.bookingOpenAt).getTime();
+    },
+    { message: 'Booking close time must be after booking open time', path: ['bookingCloseAt'] },
+  )
+  .refine(
+    (data) => {
+      if (!data.bookingCloseAt) return true;
+      return new Date(data.bookingCloseAt).getTime() <= new Date(data.dateTime).getTime();
+    },
+    { message: 'Booking close time cannot be after event start time', path: ['bookingCloseAt'] },
+  )
+  .refine(
+    (data) => {
+      if (!data.bookingOpenAt) return true;
+      return new Date(data.bookingOpenAt).getTime() < new Date(data.dateTime).getTime();
+    },
+    { message: 'Booking open time must be before event start time', path: ['bookingOpenAt'] },
   );
 
 export const updateEventSchema = z
@@ -51,8 +82,10 @@ export const updateEventSchema = z
     ticketPrice: z.number().min(0).optional(),
     seatsAvailable: z.number().int().min(0).optional(),
     description: z.string().trim().max(2000).optional().nullable(),
-    bannerUrl: z.string().trim().url().optional().nullable().or(z.literal('')),
+    bannerUrl: bannerPathOrUrlSchema.optional().nullable(),
     endDateTime: isoDateSchema.optional().nullable(),
+    bookingOpenAt: isoDateSchema.optional().nullable(),
+    bookingCloseAt: isoDateSchema.optional().nullable(),
     organizationId: z.string().trim().min(1).optional().nullable(),
     visibility: z.enum(['PUBLIC', 'ORG_ONLY']).optional(),
   })

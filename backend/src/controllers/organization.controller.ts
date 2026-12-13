@@ -43,6 +43,22 @@ export async function getOrganizationByCodeHandler(
   }
 }
 
+export async function getOrganizationDetailsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const details = await orgService.getOrganizationDetails(
+      String(req.params.orgCode),
+      req.user!,
+    );
+    sendSuccess(res, details, 200);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function followOrganizationHandler(
   req: Request,
   res: Response,

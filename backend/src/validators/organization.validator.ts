@@ -3,13 +3,15 @@ import { z } from 'zod';
 export const createOrganizationSchema = z.object({
   name: z.string().trim().min(2, 'Organization name must be at least 2 characters').max(120),
   orgCode: z
-    .string()
+    .string({ required_error: 'Organization custom code is required' })
     .trim()
     .min(3, 'Organization code must be at least 3 characters')
     .max(40)
-    .regex(/^[A-Za-z0-9_-]+$/, 'Organization code may only contain letters, numbers, hyphens, and underscores')
-    .transform((v) => v.toUpperCase())
-    .optional(),
+    .regex(
+      /^[A-Za-z0-9_-]+$/,
+      'Organization code may only contain letters, numbers, hyphens, and underscores',
+    )
+    .transform((v) => v.toUpperCase()),
   description: z.string().trim().max(1000).optional().nullable(),
 });
 

@@ -1,7 +1,26 @@
-import { Organization, OrganizationMembership } from '@prisma/client';
+import { Event, Organization, OrganizationMembership } from '@prisma/client';
 import { getPrisma } from '../config/prisma';
 
 export type MembershipWithOrg = OrganizationMembership & { organization: Organization };
+
+export interface OrganizationMemberDetails {
+  id: string;
+  userId: string;
+  memberRole: string;
+  department: string | null;
+  joinedAt: Date;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    avatarUrl: string | null;
+  };
+}
+
+export type OrganizationWithDetails = Organization & {
+  memberships: OrganizationMemberDetails[];
+  events: Event[];
+};
 
 export class OrganizationRepository {
   async findById(id: string): Promise<Organization | null> {
@@ -10,6 +29,35 @@ export class OrganizationRepository {
 
   async findByOrgCode(orgCode: string): Promise<Organization | null> {
     return getPrisma().organization.findUnique({ where: { orgCode } });
+  }
+
+  async findDetailsByOrgCode(orgCode: string): Promise<OrganizationWithDetails | null> {
+    return getPrisma().organization.findUnique({
+      where: { orgCode },
+      include: {
+        memberships: {
+          orderBy: { joinedAt: 'asc' },
+          select: {
+            id: true,
+            userId: true,
+            memberRole: true,
+            department: true,
+            joinedAt: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                avatarUrl: true,
+              },
+            },
+          },
+        },
+        events: {
+          orderBy: { dateTime: 'asc' },
+        },
+      },
+    });
   }
 
   async findMembership(

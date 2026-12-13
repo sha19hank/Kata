@@ -58,6 +58,10 @@ export class BookingRepository {
             id: eventId,
             seatsAvailable: { gte: tickets },
             dateTime: { gt: now },
+            AND: [
+              { OR: [{ bookingOpenAt: null }, { bookingOpenAt: { lte: now } }] },
+              { OR: [{ bookingCloseAt: null }, { bookingCloseAt: { gte: now } }] },
+            ],
           },
           data: {
             seatsAvailable: { decrement: tickets },

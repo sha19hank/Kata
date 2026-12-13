@@ -31,6 +31,19 @@ export async function listUpcomingEventsHandler(
   }
 }
 
+export async function listManagedEventsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const events = await eventService.listManagedEvents(req.user!);
+    sendSuccess(res, { events }, 200);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function searchEventsHandler(
   req: Request,
   res: Response,
@@ -92,6 +105,19 @@ export async function deleteEventHandler(
   try {
     await eventService.deleteEvent(String(req.params.id), req.user!);
     sendSuccess(res, { message: 'Event deleted' }, 200);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getEventBookingsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const result = await eventService.getEventBookings(String(req.params.id), req.user!);
+    sendSuccess(res, result, 200);
   } catch (err) {
     next(err);
   }

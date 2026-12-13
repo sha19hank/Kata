@@ -203,3 +203,44 @@ Protected endpoints require:
 - **Body:** `{ "email": "coadmin@example.com" }`
 - **Response `200`:** `{ "success": true, "data": { "membership": OrganizationMembership } }`
 - **Errors:** `403 FORBIDDEN`, `404 ORGANIZATION_NOT_FOUND` / `USER_NOT_FOUND`
+
+
+---
+
+## 6. User Profile & Image Upload Endpoints (Protected)
+
+### `GET /api/users/me`
+- **Auth:** `USER` or `ADMIN`
+- **Response `200`:** `{ "success": true, "data": { "profile": UserProfileView, "stats": UserActivityStats } }`
+
+### `PUT /api/users/me`
+- **Auth:** `USER` or `ADMIN`
+- **Body:** `{ "name"?, "bio"?, "phone"?, "affiliation"?, "department"?, "avatarUrl"? }`
+- **Response `200`:** `{ "success": true, "data": { "profile": UserProfileView, "stats": UserActivityStats } }`
+
+### `PUT /api/users/me/password`
+- **Auth:** `USER` or `ADMIN`
+- **Body:** `{ "currentPassword": "...", "newPassword": "..." }`
+- **Response `200`:** `{ "success": true, "data": { "message": "Password updated successfully" } }`
+- **Errors:** `401 INVALID_PASSWORD`
+
+### `POST /api/uploads/banner` & `POST /api/uploads/avatar`
+- **Auth:** `USER` or `ADMIN`
+- **Body:** `multipart/form-data` with field `file` (`.jpg`, `.jpeg`, `.png`, `.webp`, max 5 MB)
+- **Response `201`:** `{ "success": true, "data": { "url": "/uploads/banners/..." } }`
+
+---
+
+## 7. Admin Event Insights & Organization Details (Protected)
+
+### `GET /api/events/managed`
+- **Auth:** `ADMIN` (all events) or Org `OWNER` / `CO_ADMIN` (their organization events)
+- **Response `200`:** `{ "success": true, "data": { "events": EventWithStats[] } }`
+
+### `GET /api/events/:id/bookings`
+- **Auth:** `ADMIN` or Org `OWNER` / `CO_ADMIN` of the event's organization
+- **Response `200`:** `{ "success": true, "data": { "event": Event, "summary": EventBookingsSummary, "bookings": EventBookingAttendeeRecord[] } }`
+
+### `GET /api/organizations/:orgCode/details`
+- **Auth:** Organization member/follower or `ADMIN`
+- **Response `200`:** `{ "success": true, "data": { "organization", "myRole", "memberCount", "admins", "members"?, "events" } }`

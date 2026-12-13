@@ -4,7 +4,9 @@ import {
   addSeatsHandler,
   createEventHandler,
   deleteEventHandler,
+  getEventBookingsHandler,
   getEventByIdHandler,
+  listManagedEventsHandler,
   listUpcomingEventsHandler,
   searchEventsHandler,
   updateEventHandler,
@@ -24,8 +26,10 @@ export const eventRouter = Router();
 eventRouter.use(authenticate);
 
 eventRouter.get('/', listUpcomingEventsHandler);
+eventRouter.get('/managed', listManagedEventsHandler);
 eventRouter.get('/search', validateQuery(searchEventsQuerySchema), searchEventsHandler);
 eventRouter.get('/:id', getEventByIdHandler);
+eventRouter.get('/:id/bookings', getEventBookingsHandler);
 eventRouter.post('/:id/book', validateBody(bookTicketsSchema), bookTicketsHandler);
 
 // Admin or organization-scoped OWNER/CO_ADMIN enforcement happens in EventService

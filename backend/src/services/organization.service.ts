@@ -1,6 +1,7 @@
-import { Organization, OrganizationMembership, Prisma } from '@prisma/client';
+import { Event, Organization, OrganizationMembership, Prisma } from '@prisma/client';
 import {
   MembershipWithOrg,
+  OrganizationMemberDetails,
   OrganizationRepository,
 } from '../repositories/organization.repository';
 import { UserRepository } from '../repositories/user.repository';
@@ -12,27 +13,33 @@ import {
   FollowOrganizationInput,
 } from '../validators/organization.validator';
 
+export interface OrganizationDetailsResponse {
+  organization: Organization;
+  myRole: string;
+  memberCount: number;
+  admins: Array<{
+    userId: string;
+    name: string;
+    email: string;
+    avatarUrl: string | null;
+    memberRole: string;
+    department: string | null;
+  }>;
+  members?: OrganizationMemberDetails[];
+  events: Event[];
+}
+
 export class OrganizationService {
   constructor(
     private readonly orgRepo = new OrganizationRepository(),
     private readonly userRepo = new UserRepository(),
   ) {}
 
-  private generateOrgCode(name: string): string {
-    const slug = name
-      .toUpperCase()
-      .replace(/[^A-Z0-9]+/g, '-')
-      .replace(/^-|-$/g, '')
-      .slice(0, 12);
-    const suffix = Math.random().toString(36).substring(2, 6).toUpperCase();
-    return `${slug || 'ORG'}-${suffix}`;
-  }
-
   async createOrganization(
     input: CreateOrganizationInput,
     ownerId: string,
   ): Promise<Organization> {
-    const orgCode = input.orgCode || this.generateOrgCode(input.name);
+    const orgCode = input.orgCode;
     const existing = await this.orgRepo.findByOrgCode(orgCode);
     if (existing) {
       throw new ConflictError(
@@ -71,6 +78,50 @@ export class OrganizationService {
     return org;
   }
 
+  async getOrganizationDetails(
+    orgCode: string,
+    actor: AuthUser,
+  ): Promise<OrganizationDetailsResponse> {
+    const details = await this.orgRepo.findDetailsByOrgCode(orgCode.trim().toUpperCase());
+    if (!details) {
+      throw new NotFoundError('Organization not found', 'ORGANIZATION_NOT_FOUND');
+    }
+
+    const myMembership = details.memberships.find((m) => m.userId === actor.id);
+    if (!myMembership && actor.role !== 'ADMIN') {
+      throw new ForbiddenError(
+        'You must belong to or follow this organization to view its details',
+        'ORG_MEMBERSHIP_REQUIRED',
+      );
+    }
+
+    const myRole = myMembership?.memberRole || 'ADMIN';
+    const isManager =
+      actor.role === 'ADMIN' || myRole === 'OWNER' || myRole === 'CO_ADMIN';
+
+    const admins = details.memberships
+      .filter((m) => m.memberRole === 'OWNER' || m.memberRole === 'CO_ADMIN')
+      .map((m) => ({
+        userId: m.userId,
+        name: m.user.name,
+        email: m.user.email,
+        avatarUrl: m.user.avatarUrl,
+        memberRole: m.memberRole,
+        department: m.department,
+      }));
+
+    const { memberships, events, ...orgOnly } = details;
+
+    return {
+      organization: orgOnly,
+      myRole,
+      memberCount: memberships.length,
+      admins,
+      ...(isManager ? { members: memberships } : {}),
+      events,
+    };
+  }
+
   async followOrganization(
     orgCode: string,
     userId: string,
@@ -79,7 +130,6 @@ export class OrganizationService {
     const org = await this.getByOrgCode(orgCode);
     const existing = await this.orgRepo.findMembership(userId, org.id);
 
-    // Do not downgrade OWNER or CO_ADMIN to FOLLOWER if already an admin
     const roleToKeep =
       existing && (existing.memberRole === 'OWNER' || existing.memberRole === 'CO_ADMIN')
         ? (existing.memberRole as 'OWNER' | 'CO_ADMIN')

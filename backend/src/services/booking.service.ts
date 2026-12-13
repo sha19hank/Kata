@@ -65,6 +65,22 @@ export class BookingService {
       );
     }
 
+    if (event.bookingOpenAt && now.getTime() < event.bookingOpenAt.getTime()) {
+      throw new ValidationError(
+        `Bookings for this event open on ${event.bookingOpenAt.toISOString()}`,
+        undefined,
+        'BOOKING_NOT_OPEN_YET',
+      );
+    }
+
+    if (event.bookingCloseAt && now.getTime() > event.bookingCloseAt.getTime()) {
+      throw new ValidationError(
+        'Booking window for this event has closed',
+        undefined,
+        'BOOKING_CLOSED',
+      );
+    }
+
     throw new ConflictError(
       `Only ${event.seatsAvailable} seat(s) available for this event`,
       'INSUFFICIENT_SEATS',

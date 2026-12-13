@@ -1,5 +1,8 @@
 import { Event, Prisma } from '@prisma/client';
-import { EventRepository } from '../repositories/event.repository';
+import {
+  EventBookingAttendeeRecord,
+  EventRepository,
+} from '../repositories/event.repository';
 import { OrganizationRepository } from '../repositories/organization.repository';
 import { AuthUser } from '../types/express';
 import { ConflictError, ForbiddenError, NotFoundError } from '../utils/errors';
@@ -9,6 +12,17 @@ import {
   SearchEventsQuery,
   UpdateEventInput,
 } from '../validators/event.validator';
+
+export type EventWithStats = Event & { confirmedTicketsBooked: number };
+
+export interface EventBookingsSummary {
+  totalBookings: number;
+  confirmedBookings: number;
+  cancelledBookings: number;
+  totalTicketsBooked: number;
+  totalRevenue: number;
+  seatsAvailable: number;
+}
 
 export class EventService {
   constructor(
@@ -56,6 +70,14 @@ export class EventService {
     );
   }
 
+  private async attachTicketCounts(events: Event[]): Promise<EventWithStats[]> {
+    const map = await this.eventRepo.getConfirmedTicketsMap(events.map((e) => e.id));
+    return events.map((e) => ({
+      ...e,
+      confirmedTicketsBooked: map.get(e.id) ?? 0,
+    }));
+  }
+
   async createEvent(input: CreateEventInput, actor: AuthUser): Promise<Event> {
     await this.assertCanManageEvent(actor, input.organizationId);
 
@@ -86,6 +108,8 @@ export class EventService {
         description: input.description || null,
         bannerUrl: input.bannerUrl ? input.bannerUrl : null,
         endDateTime: input.endDateTime ? new Date(input.endDateTime) : null,
+        bookingOpenAt: input.bookingOpenAt ? new Date(input.bookingOpenAt) : null,
+        bookingCloseAt: input.bookingCloseAt ? new Date(input.bookingCloseAt) : null,
         visibility: input.visibility || 'PUBLIC',
         organizationId: input.organizationId || null,
         createdById: actor.id,
@@ -101,12 +125,28 @@ export class EventService {
     }
   }
 
-  async listUpcomingEvents(actor: AuthUser, now = new Date()): Promise<Event[]> {
+  async listUpcomingEvents(actor: AuthUser, now = new Date()): Promise<EventWithStats[]> {
     const events = await this.eventRepo.findUpcoming(now);
-    return this.filterVisibleEvents(events, actor);
+    const visible = await this.filterVisibleEvents(events, actor);
+    return this.attachTicketCounts(visible);
   }
 
-  async getEventById(id: string, actor: AuthUser): Promise<Event> {
+  async listManagedEvents(actor: AuthUser): Promise<EventWithStats[]> {
+    if (actor.role === 'ADMIN') {
+      const all = await this.eventRepo.findAllOrdered();
+      return this.attachTicketCounts(all);
+    }
+
+    const memberships = await this.orgRepo.findUserMemberships(actor.id);
+    const manageableOrgIds = memberships
+      .filter((m) => m.memberRole === 'OWNER' || m.memberRole === 'CO_ADMIN')
+      .map((m) => m.organizationId);
+
+    const events = await this.eventRepo.findByOrganizationIds(manageableOrgIds);
+    return this.attachTicketCounts(events);
+  }
+
+  async getEventById(id: string, actor: AuthUser): Promise<EventWithStats> {
     const event = await this.eventRepo.findById(id);
     if (!event) {
       throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
@@ -124,16 +164,55 @@ export class EventService {
       }
     }
 
-    return event;
+    const [withStats] = await this.attachTicketCounts([event]);
+    return withStats;
   }
 
   async searchEvents(
     query: SearchEventsQuery,
     actor: AuthUser,
     now = new Date(),
-  ): Promise<Event[]> {
+  ): Promise<EventWithStats[]> {
     const events = await this.eventRepo.search(query, now);
-    return this.filterVisibleEvents(events, actor);
+    const visible = await this.filterVisibleEvents(events, actor);
+    return this.attachTicketCounts(visible);
+  }
+
+  async getEventBookings(
+    id: string,
+    actor: AuthUser,
+  ): Promise<{
+    event: Event;
+    summary: EventBookingsSummary;
+    bookings: EventBookingAttendeeRecord[];
+  }> {
+    const event = await this.eventRepo.findById(id);
+    if (!event) {
+      throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
+    }
+
+    await this.assertCanManageEvent(actor, event.organizationId);
+
+    const bookings = await this.eventRepo.findBookingsByEventId(id);
+    const confirmed = bookings.filter((b) => b.status === 'confirmed');
+    const cancelled = bookings.filter((b) => b.status === 'cancelled');
+
+    const totalTicketsBooked = confirmed.reduce((sum, b) => sum + b.tickets, 0);
+    const totalRevenue =
+      Math.round(confirmed.reduce((sum, b) => sum + b.totalPrice, 0) * 100) / 100;
+
+    return {
+      event,
+      summary: {
+        totalBookings: bookings.length,
+        confirmedBookings: confirmed.length,
+        cancelledBookings: cancelled.length,
+        totalTicketsBooked,
+        totalRevenue,
+        seatsAvailable: event.seatsAvailable,
+      },
+      bookings,
+    };
   }
 
   async updateEvent(
@@ -177,6 +256,12 @@ export class EventService {
         : {}),
       ...(input.endDateTime !== undefined
         ? { endDateTime: input.endDateTime ? new Date(input.endDateTime) : null }
+        : {}),
+      ...(input.bookingOpenAt !== undefined
+        ? { bookingOpenAt: input.bookingOpenAt ? new Date(input.bookingOpenAt) : null }
+        : {}),
+      ...(input.bookingCloseAt !== undefined
+        ? { bookingCloseAt: input.bookingCloseAt ? new Date(input.bookingCloseAt) : null }
         : {}),
       ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
       ...(input.organizationId !== undefined
